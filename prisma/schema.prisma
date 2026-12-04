@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime     @default(now())
+  goal         Goal?
+  recipes      Recipe[]
+  diaryEntries DiaryEntry[]
+  tags         Tag[]
+}
+
+model Goal {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kcal      Float    @default(2000)
+  protein   Float    @default(120)
+  fat       Float    @default(65)
+  carbs     Float    @default(240)
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id             String             @id @default(cuid())
+  name           String
+  brand          String?
+  barcode        String?
+  kcal100        Float
+  protein100     Float              @default(0)
+  fat100         Float              @default(0)
+  carbs100       Float              @default(0)
+  source         String             @default("custom") // custom | off | seed
+  offId          String?            @unique
+  isBasic        Boolean            @default(false)
+  createdById    String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  recipeItems    RecipeIngredient[]
+  diaryEntries   DiaryEntry[]
+
+  @@index([name])
+}
+
+model Recipe {
+  id           String             @id @default(cuid())
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  videoUrl     String?
+  servings     Float              @default(1)
+  cookTimeMin  Int?
+  totalGrams   Float              @default(0)
+  totalKcal    Float              @default(0)
+  totalProtein Float              @default(0)
+  totalFat     Float              @default(0)
+  totalCarbs   Float              @default(0)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  ingredients  RecipeIngredient[]
+  tags         RecipeTag[]
+  diaryEntries DiaryEntry[]
+
+  @@index([userId, totalKcal])
+}
+
+model RecipeIngredient {
+  id        String   @id @default(cuid())
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  grams     Float
+  kcal      Float
+  protein   Float
+  fat       Float
+  carbs     Float
+  position  Int      @default(0)
+}
+
+model Tag {
+  id     String      @id @default(cuid())
+  userId String
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name   String
+  color  String      @default("#10b981")
+  items  RecipeTag[]
+
+  @@unique([userId, name])
+}
+
+model RecipeTag {
+  recipeId String
+  tagId    String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([recipeId, tagId])
+}
+
+model DiaryEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String // YYYY-MM-DD
+  meal      String   @default("lunch") // breakfast | lunch | dinner | snack
+  recipeId  String?
+  recipe    Recipe?  @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  title     String
+  servings  Float    @default(1)
+  grams     Float?
+  kcal      Float
+  protein   Float
+  fat       Float
+  carbs     Float
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+}

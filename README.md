@@ -28,6 +28,20 @@
 
 ## Запуск
 
+### Быстрый старт на Windows
+
+Дважды кликните `start.cmd` — скрипт установит зависимости, подготовит базу (если нужно)
+и запустит приложение на http://localhost:3000.
+
+Если PowerShell блокирует `npm` (`npm.ps1 cannot be loaded`), используйте `npm.cmd`
+или разрешите локальные скрипты:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+### Вручную
+
 ```bash
 npm install
 ```

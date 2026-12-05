@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 
+import { normalizeTagColor } from "@/lib/tag-colors";
 import type {
   DayNote,
   DiaryEntry,
@@ -35,6 +36,20 @@ class KitchenDatabase extends Dexie {
       weights: "id, date, createdAt",
       workouts: "id, date, createdAt",
     });
+    // Перекрашиваем теги, сохранённые в прежней яркой палитре.
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx
+          .table("recipes")
+          .toCollection()
+          .modify((recipe: Recipe) => {
+            recipe.tags = (recipe.tags ?? []).map((tag) => ({
+              ...tag,
+              color: normalizeTagColor(tag.color),
+            }));
+          });
+      });
   }
 }
 

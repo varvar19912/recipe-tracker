@@ -58,11 +58,11 @@ function WeightChart({ entries, goal }: { entries: WeightEntry[]; goal: number |
               x2={width - padX}
               y1={goalY}
               y2={goalY}
-              stroke="#a94e86"
+              stroke="#96607a"
               strokeWidth="1.5"
               strokeDasharray="5 4"
             />
-            <text x={width - padX} y={goalY - 4} textAnchor="end" fontSize="9" fill="#943f74">
+            <text x={width - padX} y={goalY - 4} textAnchor="end" fontSize="9" fill="#7e4e65">
               цель {formatNumber(goal ?? 0, 1)}
             </text>
           </>
@@ -71,14 +71,14 @@ function WeightChart({ entries, goal }: { entries: WeightEntry[]; goal: number |
           <polyline
             points={points}
             fill="none"
-            stroke="#8d6cab"
+            stroke="#96607a"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         ) : null}
         {recent.map((entry, index) => (
-          <circle key={entry.id} cx={x(index)} cy={y(entry.kg)} r="3.2" fill="#8d6cab" />
+          <circle key={entry.id} cx={x(index)} cy={y(entry.kg)} r="3.2" fill="#96607a" />
         ))}
       </svg>
       <div className="flex justify-between px-1 text-[10px] text-stone-500">

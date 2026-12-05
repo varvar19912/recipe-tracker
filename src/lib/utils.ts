@@ -35,7 +35,7 @@ export function tagTextColor(background: string) {
     channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
   );
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance > 0.32 ? "#2a1d27" : "#ffffff";
+  return luminance > 0.2 ? "#2a1d27" : "#ffffff";
 }
 
 export function plural(count: number, one: string, few: string, many: string) {

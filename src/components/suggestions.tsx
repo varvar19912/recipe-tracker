@@ -127,7 +127,7 @@ export function SuggestionList({
                 <span className="rounded-full bg-fat px-2 py-0.5 font-semibold text-stone-950">
                   Ж {formatNumber(suggestion.macros.fat, 1)}
                 </span>
-                <span className="rounded-full bg-carbs px-2 py-0.5 font-semibold text-white">
+                <span className="rounded-full bg-carbs px-2 py-0.5 font-semibold text-stone-950">
                   У {formatNumber(suggestion.macros.carbs, 1)}
                 </span>
               </div>

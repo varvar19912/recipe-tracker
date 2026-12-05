@@ -17,8 +17,8 @@ function New-Icon {
     $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
     $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
-    $interface = [System.Drawing.ColorTranslator]::FromHtml("#E4B6D2")
-    $ink = [System.Drawing.ColorTranslator]::FromHtml("#8D6CAB")
+    $interface = [System.Drawing.ColorTranslator]::FromHtml("#E7CBD8")
+    $ink = [System.Drawing.ColorTranslator]::FromHtml("#7E4E65")
     $background = New-Object System.Drawing.SolidBrush $interface
     $graphics.FillRectangle($background, 0, 0, $Size, $Size)
 

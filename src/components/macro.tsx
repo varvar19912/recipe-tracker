@@ -133,7 +133,7 @@ export function MacroPills({ macros, className }: { macros: Macros; className?: 
       <span className="rounded-full bg-fat px-2 py-0.5 font-semibold text-stone-950">
         Ж {formatNumber(macros.fat, 1)}
       </span>
-      <span className="rounded-full bg-carbs px-2 py-0.5 font-semibold text-white">
+      <span className="rounded-full bg-carbs px-2 py-0.5 font-semibold text-stone-950">
         У {formatNumber(macros.carbs, 1)}
       </span>
     </div>

@@ -67,8 +67,8 @@ const badgeTones: Record<BadgeTone, string> = {
   amber: "bg-fat text-stone-950",
   blue: "bg-protein text-stone-950",
   red: "bg-red-100 text-red-800",
-  purple: "bg-carbs text-white",
-  kcal: "bg-kcal text-white",
+  purple: "bg-carbs text-stone-950",
+  kcal: "bg-kcal text-stone-950",
 };
 
 export function Badge({

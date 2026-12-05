@@ -1,5 +1,6 @@
 import { BASIC_PRODUCTS } from "@/lib/basic-products";
 import { macrosForGrams, scaleMacros, sumMacros, type Macros } from "@/lib/macros";
+import { normalizeTagColor, tagColor } from "@/lib/tag-colors";
 import type { MealType, ProductInput, RecipeInput } from "@/lib/types";
 import { getDb, newId } from "./db";
 import { EXAMPLE_RECIPES } from "./examples";
@@ -19,19 +20,9 @@ import type {
 
 const SEED_KEY = "seed:basic-products:v1";
 
-const TAG_COLORS = ["#8d6cab", "#8cadd6", "#ebab8b", "#a12c36", "#a94e86", "#5c3f7a", "#d18c69", "#33577a"];
-
 const MEALS: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 
 export type ActionResult = { ok?: boolean; id?: string; error?: string };
-
-function tagColor(name: string) {
-  let hash = 0;
-  for (let index = 0; index < name.length; index += 1) {
-    hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
-  }
-  return TAG_COLORS[hash % TAG_COLORS.length];
-}
 
 function now() {
   return Date.now();
@@ -736,7 +727,10 @@ export async function importAll(raw: unknown): Promise<ActionResult> {
   }
 
   const products = data.products as Product[];
-  const recipes = data.recipes as Recipe[];
+  const recipes = (data.recipes as Recipe[]).map((recipe) => ({
+    ...recipe,
+    tags: (recipe.tags ?? []).map((tag) => ({ ...tag, color: normalizeTagColor(tag.color) })),
+  }));
   const diary = data.diary as DiaryEntry[];
   const notes = Array.isArray(data.notes) ? (data.notes as DayNote[]) : [];
   const weights = Array.isArray(data.weights) ? (data.weights as WeightEntry[]) : [];

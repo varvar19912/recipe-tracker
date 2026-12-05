@@ -7,6 +7,7 @@ export type Profile = {
   name: string;
   createdAt: number;
   goal: Macros;
+  goalWeight?: number | null;
 };
 
 export type ProductSource = "custom" | "off" | "seed";
@@ -79,6 +80,36 @@ export type DiaryEntry = {
   createdAt: number;
 };
 
+export type DayNote = {
+  date: string;
+  day: string;
+  meals: Partial<Record<MealType, string>>;
+  updatedAt: number;
+};
+
+export type WeightEntry = {
+  id: string;
+  date: string;
+  kg: number;
+  note: string | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type WorkoutType = "strength" | "cardio" | "mobility" | "walk" | "other";
+
+export type Workout = {
+  id: string;
+  date: string;
+  type: WorkoutType;
+  name: string;
+  durationMin: number;
+  kcal: number;
+  note: string | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
 export type MetaRow = {
   key: string;
   value: unknown;
@@ -86,12 +117,15 @@ export type MetaRow = {
 
 export type BackupFile = {
   app: "kitchen-local";
-  version: 1;
+  version: 1 | 2;
   exportedAt: string;
   profile: Profile | null;
   products: Product[];
   recipes: Recipe[];
   diary: DiaryEntry[];
+  notes?: DayNote[];
+  weights?: WeightEntry[];
+  workouts?: Workout[];
 };
 
 export type RecipeShareFile = {

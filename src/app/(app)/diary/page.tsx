@@ -8,6 +8,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 
 import { MacroBar } from "@/components/macro";
 import { DiaryAddForm } from "@/components/diary-add-form";
+import { DayNoteCard, MealNote } from "@/components/note-editor";
 import { DeleteDiaryEntryButton } from "@/components/recipe-actions";
 import { Button, Card, PageHeader } from "@/components/ui";
 import {
@@ -18,7 +19,7 @@ import {
   toISODate,
   weekdayName,
 } from "@/lib/date";
-import { getProfile, listDiary, listProducts, listRecipes } from "@/lib/local/repo";
+import { getDayNote, getProfile, listDiary, listProducts, listRecipes } from "@/lib/local/repo";
 import { subtractMacros, sumMacros } from "@/lib/macros";
 import type { MealType } from "@/lib/types";
 import { MEALS } from "@/lib/types";
@@ -39,13 +40,14 @@ function Diary() {
   const date = isValidISODate(paramDate) ? paramDate : today;
 
   const data = useLiveQuery(async () => {
-    const [entries, recipes, products, profile] = await Promise.all([
+    const [entries, recipes, products, profile, note] = await Promise.all([
       listDiary(date),
       listRecipes(),
       listProducts(),
       getProfile(),
+      getDayNote(date),
     ]);
-    return { entries, recipes, products, profile };
+    return { entries, recipes, products, profile, note };
   }, [date]);
 
   if (!data) {
@@ -58,7 +60,7 @@ function Diary() {
     );
   }
 
-  const { entries, recipes, products } = data;
+  const { entries, recipes, products, note } = data;
   const goal = data.profile?.goal ?? { kcal: 2200, protein: 150, fat: 70, carbs: 250 };
 
   const consumed = sumMacros(
@@ -129,6 +131,8 @@ function Diary() {
         </div>
       </Card>
 
+      <DayNoteCard key={date} date={date} initial={note?.day ?? ""} />
+
       <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
           {MEALS.map((meal) => {
@@ -137,11 +141,21 @@ function Diary() {
 
             return (
               <Card key={meal.value}>
-                <div className="flex items-center justify-between border-b border-stone-100 px-5 py-3">
-                  <h2 className="font-semibold text-stone-900">{meal.label}</h2>
-                  <span className="text-xs text-stone-400">
-                    {mealEntries.length > 0 ? `${formatNumber(mealKcal, 0)} ккал` : "пусто"}
-                  </span>
+                <div className="border-b border-stone-100 px-5 py-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-semibold text-stone-900">{meal.label}</h2>
+                    <span className="text-xs text-stone-400">
+                      {mealEntries.length > 0 ? `${formatNumber(mealKcal, 0)} ккал` : "пусто"}
+                    </span>
+                  </div>
+                  <div className="mt-1">
+                    <MealNote
+                      key={`${date}-${meal.value}`}
+                      date={date}
+                      meal={meal.value}
+                      initial={note?.meals[meal.value] ?? ""}
+                    />
+                  </div>
                 </div>
                 {mealEntries.length === 0 ? (
                   <p className="px-5 py-4 text-sm text-stone-400">Ничего не добавлено</p>

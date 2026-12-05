@@ -5,12 +5,16 @@ import { getDb, newId } from "./db";
 import { EXAMPLE_RECIPES } from "./examples";
 import type {
   BackupFile,
+  DayNote,
   DiaryEntry,
   Product,
   Profile,
   Recipe,
   RecipeShareFile,
   RecipeTag,
+  WeightEntry,
+  Workout,
+  WorkoutType,
 } from "./types";
 
 const SEED_KEY = "seed:basic-products:v1";
@@ -106,6 +110,17 @@ export async function updateGoal(goal: Macros): Promise<ActionResult> {
   const profile = await db.profile.get("me");
   if (!profile) return { error: "Профиль не найден" };
   await db.profile.put({ ...profile, goal });
+  return { ok: true };
+}
+
+export async function updateGoalWeight(value: number | null): Promise<ActionResult> {
+  if (value !== null && (!Number.isFinite(value) || value < 20 || value > 500)) {
+    return { error: "Вес должен быть от 20 до 500 кг" };
+  }
+  const db = getDb();
+  const profile = await db.profile.get("me");
+  if (!profile) return { error: "Профиль не найден" };
+  await db.profile.put({ ...profile, goalWeight: value });
   return { ok: true };
 }
 
@@ -537,25 +552,177 @@ export async function listDiary(date: string): Promise<DiaryEntry[]> {
   return entries.sort((a, b) => a.createdAt - b.createdAt);
 }
 
+/* -------------------------------- Заметки -------------------------------- */
+
+function isISODate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+export async function getDayNote(date: string): Promise<DayNote | null> {
+  if (!isISODate(date)) return null;
+  return (await getDb().notes.get(date)) ?? null;
+}
+
+async function saveNote(
+  date: string,
+  change: (note: DayNote) => void,
+): Promise<ActionResult> {
+  if (!isISODate(date)) return { error: "Некорректная дата" };
+  const db = getDb();
+  const existing = await db.notes.get(date);
+  const note: DayNote = existing ?? { date, day: "", meals: {}, updatedAt: now() };
+  change(note);
+
+  if (!note.day.trim() && Object.values(note.meals).every((value) => !value?.trim())) {
+    if (existing) await db.notes.delete(date);
+    return { ok: true };
+  }
+
+  note.day = note.day.trim().slice(0, 2000);
+  for (const meal of MEALS) {
+    const value = note.meals[meal]?.trim().slice(0, 2000);
+    if (value) note.meals[meal] = value;
+    else delete note.meals[meal];
+  }
+  note.updatedAt = now();
+  await db.notes.put(note);
+  return { ok: true };
+}
+
+export async function saveDayNote(date: string, text: string): Promise<ActionResult> {
+  return saveNote(date, (note) => {
+    note.day = text;
+  });
+}
+
+export async function saveMealNote(
+  date: string,
+  meal: MealType,
+  text: string,
+): Promise<ActionResult> {
+  if (!MEALS.includes(meal)) return { error: "Некорректный приём пищи" };
+  return saveNote(date, (note) => {
+    note.meals[meal] = text;
+  });
+}
+
+/* --------------------------------- Вес ----------------------------------- */
+
+export type WeightInput = {
+  id?: string;
+  date: string;
+  kg: number;
+  note?: string;
+};
+
+export async function listWeights(): Promise<WeightEntry[]> {
+  const entries = await getDb().weights.toArray();
+  return entries.sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+}
+
+export async function saveWeight(input: WeightInput): Promise<ActionResult> {
+  if (!isISODate(input.date)) return { error: "Некорректная дата" };
+  if (!Number.isFinite(input.kg) || input.kg < 20 || input.kg > 500) {
+    return { error: "Вес должен быть от 20 до 500 кг" };
+  }
+
+  const db = getDb();
+  const timestamp = now();
+  const existing = input.id
+    ? await db.weights.get(input.id)
+    : await db.weights.where("date").equals(input.date).first();
+
+  const entry: WeightEntry = {
+    id: existing?.id ?? input.id ?? newId(),
+    date: input.date,
+    kg: Math.round(input.kg * 10) / 10,
+    note: input.note?.trim() || null,
+    createdAt: existing?.createdAt ?? timestamp,
+    updatedAt: timestamp,
+  };
+  await db.weights.put(entry);
+  return { ok: true, id: entry.id };
+}
+
+export async function deleteWeight(id: string): Promise<ActionResult> {
+  await getDb().weights.delete(id);
+  return { ok: true };
+}
+
+/* ------------------------------ Тренировки ------------------------------- */
+
+export type WorkoutInput = {
+  id?: string;
+  date: string;
+  type: WorkoutType;
+  name?: string;
+  durationMin: number;
+  kcal: number;
+  note?: string;
+};
+
+const WORKOUT_TYPES: WorkoutType[] = ["strength", "cardio", "mobility", "walk", "other"];
+
+export async function listWorkouts(): Promise<Workout[]> {
+  const entries = await getDb().workouts.toArray();
+  return entries.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+}
+
+export async function saveWorkout(input: WorkoutInput): Promise<ActionResult> {
+  if (!isISODate(input.date)) return { error: "Некорректная дата" };
+  if (!WORKOUT_TYPES.includes(input.type)) return { error: "Некорректный тип тренировки" };
+  if (!Number.isFinite(input.durationMin) || input.durationMin <= 0) {
+    return { error: "Укажите длительность тренировки" };
+  }
+
+  const db = getDb();
+  const timestamp = now();
+  const existing = input.id ? await db.workouts.get(input.id) : undefined;
+  const entry: Workout = {
+    id: existing?.id ?? input.id ?? newId(),
+    date: input.date,
+    type: input.type,
+    name: input.name?.trim().slice(0, 120) || "",
+    durationMin: Math.round(input.durationMin),
+    kcal: Math.max(0, Math.round(Number.isFinite(input.kcal) ? input.kcal : 0)),
+    note: input.note?.trim() || null,
+    createdAt: existing?.createdAt ?? timestamp,
+    updatedAt: timestamp,
+  };
+  await db.workouts.put(entry);
+  return { ok: true, id: entry.id };
+}
+
+export async function deleteWorkout(id: string): Promise<ActionResult> {
+  await getDb().workouts.delete(id);
+  return { ok: true };
+}
+
 /* ------------------------------ Бэкап/обмен ------------------------------ */
 
 export async function exportAll(): Promise<BackupFile> {
   const db = getDb();
-  const [profile, products, recipes, diary] = await Promise.all([
+  const [profile, products, recipes, diary, notes, weights, workouts] = await Promise.all([
     db.profile.get("me"),
     db.products.toArray(),
     db.recipes.toArray(),
     db.diary.toArray(),
+    db.notes.toArray(),
+    db.weights.toArray(),
+    db.workouts.toArray(),
   ]);
 
   return {
     app: "kitchen-local",
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     profile: profile ?? null,
     products: products.filter((product) => !product.isBasic),
     recipes,
     diary,
+    notes,
+    weights,
+    workouts,
   };
 }
 
@@ -571,18 +738,31 @@ export async function importAll(raw: unknown): Promise<ActionResult> {
   const products = data.products as Product[];
   const recipes = data.recipes as Recipe[];
   const diary = data.diary as DiaryEntry[];
+  const notes = Array.isArray(data.notes) ? (data.notes as DayNote[]) : [];
+  const weights = Array.isArray(data.weights) ? (data.weights as WeightEntry[]) : [];
+  const workouts = Array.isArray(data.workouts) ? (data.workouts as Workout[]) : [];
   const db = getDb();
-  await db.transaction("rw", db.profile, db.products, db.recipes, db.diary, async () => {
-    await db.profile.clear();
-    await db.recipes.clear();
-    await db.diary.clear();
-    await db.products.filter((product) => !product.isBasic).delete();
+  await db.transaction(
+    "rw",
+    [db.profile, db.products, db.recipes, db.diary, db.notes, db.weights, db.workouts],
+    async () => {
+      await db.profile.clear();
+      await db.recipes.clear();
+      await db.diary.clear();
+      await db.notes.clear();
+      await db.weights.clear();
+      await db.workouts.clear();
+      await db.products.filter((product) => !product.isBasic).delete();
 
-    if (data.profile) await db.profile.put(data.profile);
-    if (products.length > 0) await db.products.bulkPut(products);
-    if (recipes.length > 0) await db.recipes.bulkPut(recipes);
-    if (diary.length > 0) await db.diary.bulkPut(diary);
-  });
+      if (data.profile) await db.profile.put(data.profile);
+      if (products.length > 0) await db.products.bulkPut(products);
+      if (recipes.length > 0) await db.recipes.bulkPut(recipes);
+      if (diary.length > 0) await db.diary.bulkPut(diary);
+      if (notes.length > 0) await db.notes.bulkPut(notes);
+      if (weights.length > 0) await db.weights.bulkPut(weights);
+      if (workouts.length > 0) await db.workouts.bulkPut(workouts);
+    },
+  );
 
   await ensureLocalData();
   return { ok: true };

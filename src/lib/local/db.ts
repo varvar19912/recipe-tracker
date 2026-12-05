@@ -1,12 +1,24 @@
 import Dexie, { type Table } from "dexie";
 
-import type { DiaryEntry, MetaRow, Product, Profile, Recipe } from "./types";
+import type {
+  DayNote,
+  DiaryEntry,
+  MetaRow,
+  Product,
+  Profile,
+  Recipe,
+  WeightEntry,
+  Workout,
+} from "./types";
 
 class KitchenDatabase extends Dexie {
   profile!: Table<Profile, string>;
   products!: Table<Product, string>;
   recipes!: Table<Recipe, string>;
   diary!: Table<DiaryEntry, string>;
+  notes!: Table<DayNote, string>;
+  weights!: Table<WeightEntry, string>;
+  workouts!: Table<Workout, string>;
   meta!: Table<MetaRow, string>;
 
   constructor() {
@@ -17,6 +29,11 @@ class KitchenDatabase extends Dexie {
       recipes: "id, title, createdAt, totalKcal",
       diary: "id, date, createdAt",
       meta: "key",
+    });
+    this.version(2).stores({
+      notes: "date",
+      weights: "id, date, createdAt",
+      workouts: "id, date, createdAt",
     });
   }
 }

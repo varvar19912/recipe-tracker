@@ -6,8 +6,10 @@ import {
   ArrowRight,
   BookOpen,
   CalendarDays,
+  Dumbbell,
   Flame,
   Plus,
+  Scale,
   Settings2,
   Sparkles,
   UtensilsCrossed,
@@ -16,8 +18,15 @@ import {
 import { MacroBar, MacroRing } from "@/components/macro";
 import { SuggestionList } from "@/components/suggestions";
 import { Badge, Button, Card, CardContent, PageHeader } from "@/components/ui";
-import { formatDateHuman, toISODate, weekdayName } from "@/lib/date";
-import { getProfile, listDiary, listProducts, listRecipes } from "@/lib/local/repo";
+import { formatDateHuman, shiftISODate, toISODate, weekdayName } from "@/lib/date";
+import {
+  getProfile,
+  listDiary,
+  listProducts,
+  listRecipes,
+  listWeights,
+  listWorkouts,
+} from "@/lib/local/repo";
 import { subtractMacros, sumMacros } from "@/lib/macros";
 import { buildSuggestions } from "@/lib/suggest";
 import type { MealType } from "@/lib/types";
@@ -38,12 +47,14 @@ export default function DashboardPage() {
   const data = useLiveQuery(async () => {
     const profile = await getProfile();
     if (!profile) return null;
-    const [entries, recipes, products] = await Promise.all([
+    const [entries, recipes, products, weights, workouts] = await Promise.all([
       listDiary(today),
       listRecipes(),
       listProducts(),
+      listWeights(),
+      listWorkouts(),
     ]);
-    return { profile, entries, recipes, products };
+    return { profile, entries, recipes, products, weights, workouts };
   }, [today]);
 
   if (data === undefined) {
@@ -58,8 +69,12 @@ export default function DashboardPage() {
 
   if (data === null) return null;
 
-  const { profile, entries, recipes, products } = data;
+  const { profile, entries, recipes, products, weights, workouts } = data;
   const goal = profile.goal;
+  const latestWeight = weights[weights.length - 1];
+  const weekday = (new Date(`${today}T00:00:00`).getDay() + 6) % 7;
+  const weekStart = shiftISODate(today, -weekday);
+  const weekWorkouts = workouts.filter((workout) => workout.date >= weekStart && workout.date <= today);
 
   const consumed = sumMacros(
     entries.map((entry) => ({
@@ -154,6 +169,40 @@ export default function DashboardPage() {
           </div>
         </div>
       </Card>
+
+      <Link
+        href="/progress"
+        className="surface flex flex-wrap items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:shadow-md"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/60 text-stone-700">
+            <Scale className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs text-stone-500">Вес</p>
+            <p className="font-semibold text-stone-900">
+              {latestWeight ? `${formatNumber(latestWeight.kg, 1)} кг` : "Добавить измерение"}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 border-stone-300/60 sm:border-l sm:pl-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/60 text-stone-700">
+            <Dumbbell className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-xs text-stone-500">Тренировки за неделю</p>
+            <p className="font-semibold text-stone-900">
+              {weekWorkouts.length > 0
+                ? `${weekWorkouts.length} · ${formatNumber(
+                    weekWorkouts.reduce((sum, workout) => sum + workout.durationMin, 0),
+                    0,
+                  )} мин`
+                : "Пока нет"}
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-stone-500" />
+      </Link>
 
       <section>
         <div className="mb-3 flex items-center justify-between">

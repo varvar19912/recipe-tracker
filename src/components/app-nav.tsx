@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Plus,
   Settings,
+  TrendingUp,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Сегодня", icon: LayoutDashboard },
   { href: "/recipes", label: "Рецепты", icon: BookOpen },
   { href: "/diary", label: "Дневник", icon: CalendarDays },
+  { href: "/progress", label: "Прогресс", icon: TrendingUp },
   { href: "/products", label: "Продукты", icon: Apple },
   { href: "/settings", label: "Настройки", icon: Settings },
 ];
@@ -109,7 +111,7 @@ export function MobileNav() {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-300/60 bg-ui/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-6">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (

@@ -7,13 +7,12 @@ import {
   BookOpen,
   CalendarDays,
   Flame,
+  HardDrive,
   LayoutDashboard,
-  LogOut,
   Plus,
   Settings,
 } from "lucide-react";
 
-import { logoutAction } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -28,7 +27,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function DesktopSidebar({ userName, userEmail }: { userName: string; userEmail: string }) {
+export function DesktopSidebar({ userName }: { userName: string }) {
   const pathname = usePathname();
 
   return (
@@ -76,18 +75,12 @@ export function DesktopSidebar({ userName, userEmail }: { userName: string; user
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-stone-800">{userName}</p>
-            <p className="truncate text-xs text-stone-400">{userEmail}</p>
+            <p className="flex items-center gap-1 truncate text-[11px] text-stone-400">
+              <HardDrive className="h-3 w-3" />
+              данные на этом устройстве
+            </p>
           </div>
         </div>
-        <form action={logoutAction} className="mt-3">
-          <button
-            type="submit"
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-500 transition hover:bg-stone-100 hover:text-stone-800"
-          >
-            <LogOut className="h-4 w-4 text-stone-400" />
-            Выйти
-          </button>
-        </form>
       </div>
     </aside>
   );
@@ -95,7 +88,7 @@ export function DesktopSidebar({ userName, userEmail }: { userName: string; user
 
 export function MobileHeader({ userName }: { userName: string }) {
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-[#f5f5f0]/90 px-4 py-3 backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-[#f5f5f0]/90 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
       <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-stone-900">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
           <Flame className="h-4 w-4" />
@@ -106,15 +99,6 @@ export function MobileHeader({ userName }: { userName: string }) {
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-white">
           {userName.slice(0, 1).toUpperCase()}
         </span>
-        <form action={logoutAction}>
-          <button
-            type="submit"
-            aria-label="Выйти"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:bg-stone-200"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </form>
       </div>
     </header>
   );

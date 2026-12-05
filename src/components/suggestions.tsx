@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Check, Loader2, Plus, Sparkles } from "lucide-react";
 
-import { addSuggestionAction } from "@/app/actions/diary";
 import { Badge, Button, Card } from "@/components/ui";
+import { addSuggestionToDiary } from "@/lib/local/repo";
 import type { Suggestion } from "@/lib/suggest";
 import type { MealType } from "@/lib/types";
 import { MEALS } from "@/lib/types";
@@ -32,7 +31,6 @@ export function SuggestionList({
   date: string;
   defaultMeal: MealType;
 }) {
-  const router = useRouter();
   const [meal, setMeal] = useState<MealType>(defaultMeal);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [doneKeys, setDoneKeys] = useState<string[]>([]);
@@ -41,7 +39,7 @@ export function SuggestionList({
   function add(suggestion: Suggestion) {
     setPendingKey(suggestion.key);
     startTransition(async () => {
-      const result = await addSuggestionAction(
+      const result = await addSuggestionToDiary(
         date,
         meal,
         suggestion.items.map((item) => ({
@@ -54,7 +52,6 @@ export function SuggestionList({
       setPendingKey(null);
       if (result.ok) {
         setDoneKeys((keys) => [...keys, suggestion.key]);
-        router.refresh();
       }
     });
   }

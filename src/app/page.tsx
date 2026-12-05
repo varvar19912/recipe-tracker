@@ -1,8 +1,22 @@
-import { redirect } from "next/navigation";
+"use client";
 
-import { getSession } from "@/lib/auth";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default async function HomePage() {
-  const session = await getSession();
-  redirect(session ? "/dashboard" : "/login");
+import { useProfileState } from "@/lib/local/use-local";
+
+export default function HomePage() {
+  const router = useRouter();
+  const state = useProfileState();
+
+  useEffect(() => {
+    if (!state) return;
+    router.replace(state.profile ? "/dashboard/" : "/onboarding/");
+  }, [state, router]);
+
+  return (
+    <div className="flex min-h-screen items-center justify-center text-sm text-stone-400">
+      Загружаем…
+    </div>
+  );
 }

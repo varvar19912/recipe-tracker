@@ -1,27 +1,27 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
 import { Apple, Database } from "lucide-react";
 
 import { AddProductPanel, RemoveProductButton } from "@/components/product-forms";
 import { Badge, Card, PageHeader } from "@/components/ui";
-import { requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { listBasicProducts, listMyProducts } from "@/lib/local/repo";
 import { formatNumber } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Продукты" };
+export default function ProductsPage() {
+  const data = useLiveQuery(async () => {
+    const [myProducts, basicProducts] = await Promise.all([listMyProducts(), listBasicProducts()]);
+    return { myProducts, basicProducts };
+  }, []);
 
-export default async function ProductsPage() {
-  const user = await requireUser();
-
-  const [myProducts, basicProducts] = await Promise.all([
-    prisma.product.findMany({
-      where: { createdById: user.id, isBasic: false },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.product.findMany({
-      where: { isBasic: true },
-      orderBy: { name: "asc" },
-    }),
-  ]);
+  if (!data) {
+    return (
+      <div className="space-y-4">
+        <div className="h-8 w-40 animate-pulse rounded-lg bg-stone-200/70" />
+        <div className="h-40 animate-pulse rounded-2xl bg-stone-200/50" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -39,15 +39,15 @@ export default async function ProductsPage() {
               <Apple className="h-4 w-4 text-stone-400" />
               Мои продукты
             </h2>
-            <span className="text-xs text-stone-400">{myProducts.length}</span>
+            <span className="text-xs text-stone-400">{data.myProducts.length}</span>
           </div>
-          {myProducts.length === 0 ? (
+          {data.myProducts.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-stone-500">
               Пока пусто. Сохраните продукт из Open Food Facts или добавьте свой.
             </p>
           ) : (
             <ul className="max-h-[34rem] divide-y divide-stone-100 overflow-y-auto">
-              {myProducts.map((product) => (
+              {data.myProducts.map((product) => (
                 <li key={product.id} className="flex items-center gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-stone-800">{product.name}</p>
@@ -76,10 +76,10 @@ export default async function ProductsPage() {
               <Database className="h-4 w-4 text-stone-400" />
               Базовые продукты
             </h2>
-            <span className="text-xs text-stone-400">{basicProducts.length}</span>
+            <span className="text-xs text-stone-400">{data.basicProducts.length}</span>
           </div>
           <ul className="max-h-[34rem] divide-y divide-stone-100 overflow-y-auto">
-            {basicProducts.map((product) => (
+            {data.basicProducts.map((product) => (
               <li key={product.id} className="flex items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium text-stone-800">

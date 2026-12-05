@@ -10,30 +10,15 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist ".env" (
-  echo File .env is missing.
-  echo Copy .env.example to .env and set AUTH_SECRET, then run this file again.
-  pause
-  exit /b 1
-)
-
 if not exist "node_modules" (
   echo Installing dependencies...
   call npm.cmd install
   if errorlevel 1 goto :error
 )
 
-if not exist "prisma\dev.db" (
-  echo Preparing database...
-  call npx.cmd prisma db push
-  if errorlevel 1 goto :error
-  call npx.cmd prisma db seed
-  if errorlevel 1 goto :error
-)
-
 echo.
 echo Starting the app: http://localhost:3000
-echo Demo login: demo@recipe.local / demo1234
+echo All data is stored locally in the browser.
 echo Press Ctrl+C to stop.
 echo.
 call npm.cmd run dev

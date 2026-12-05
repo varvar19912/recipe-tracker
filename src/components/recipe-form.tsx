@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 
-import { saveRecipeAction } from "@/app/actions/recipes";
 import { ProductSearch, type PickedProduct } from "@/components/product-search";
 import { Badge, Button, Card, Field } from "@/components/ui";
+import { saveRecipe } from "@/lib/local/repo";
 import type { RecipeInput } from "@/lib/types";
 import { formatNumber, num } from "@/lib/utils";
 
@@ -190,15 +190,12 @@ export function RecipeForm({
     };
 
     startTransition(async () => {
-      const result = await saveRecipeAction(initial?.id ?? null, payload);
+      const result = await saveRecipe(initial?.id ?? null, payload);
       if (result.error) {
         setError(result.error);
         return;
       }
-      if (result.id) {
-        router.push(`/recipes/${result.id}`);
-        router.refresh();
-      }
+      if (result.id) router.push(`/recipes/view/?id=${result.id}`);
     });
   }
 
@@ -481,7 +478,7 @@ export function RecipeForm({
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           {pending ? "Сохраняем…" : initial ? "Сохранить изменения" : "Сохранить рецепт"}
         </Button>
-        <Link href={initial ? `/recipes/${initial.id}` : "/recipes"}>
+        <Link href={initial ? `/recipes/view/?id=${initial.id}` : "/recipes"}>
           <Button type="button" variant="ghost" size="lg">
             Отмена
           </Button>

@@ -1,26 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Check, Loader2, Plus, Search, Store, Trash2 } from "lucide-react";
 
-import {
-  createProductAction,
-  deleteProductAction,
-  saveOffProductAction,
-  searchProductsAction,
-} from "@/app/actions/products";
 import { Button, Field } from "@/components/ui";
-import type { OffProduct } from "@/lib/off";
+import { searchOffProducts, type OffProduct } from "@/lib/off";
+import { createProduct, deleteProduct, saveOffProduct } from "@/lib/local/repo";
 import { formatNumber, num } from "@/lib/utils";
 
 export function AddProductPanel() {
-  const router = useRouter();
   const [tab, setTab] = useState<"search" | "custom">("search");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<OffProduct[]>([]);
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -34,12 +28,19 @@ export function AddProductPanel() {
       setSearched(false);
       return;
     }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setOffline(true);
+      setResults([]);
+      setSearched(true);
+      return;
+    }
     const current = ++requestId.current;
     setSearching(true);
+    setOffline(false);
     startTransition(async () => {
-      const result = await searchProductsAction(trimmed);
+      const items = await searchOffProducts(trimmed, 20);
       if (current !== requestId.current) return;
-      setResults(result.off);
+      setResults(items);
       setSearched(true);
       setSearching(false);
     });
@@ -55,14 +56,13 @@ export function AddProductPanel() {
     setError(null);
     setMessage(null);
     startTransition(async () => {
-      const result = await saveOffProductAction(product);
+      const result = await saveOffProduct(product);
       setSavingId(null);
       if (result.error) {
         setError(result.error);
         return;
       }
       setMessage(`«${product.name}» добавлен в мои продукты`);
-      router.refresh();
     });
   }
 
@@ -70,7 +70,7 @@ export function AddProductPanel() {
     setError(null);
     setMessage(null);
     startTransition(async () => {
-      const result = await createProductAction({
+      const result = await createProduct({
         name: String(formData.get("name") ?? ""),
         brand: String(formData.get("brand") ?? "") || undefined,
         kcal100: num(formData.get("kcal100"), 0),
@@ -82,8 +82,7 @@ export function AddProductPanel() {
         setError(result.error);
         return;
       }
-      setMessage(`«${result.product?.name}» добавлен в мои продукты`);
-      router.refresh();
+      setMessage("Продукт добавлен в мои продукты");
     });
   }
 
@@ -174,15 +173,14 @@ export function AddProductPanel() {
           {searched && !searching && results.length === 0 ? (
             <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-stone-50 px-3 py-2.5 text-xs text-stone-500">
               <Store className="h-3.5 w-3.5" />
-              Ничего не найдено или Open Food Facts недоступен. Добавьте продукт вручную.
+              {offline
+                ? "Нет интернета — поиск в Open Food Facts недоступен. Добавьте продукт вручную."
+                : "Ничего не найдено или Open Food Facts недоступен. Добавьте продукт вручную."}
             </p>
           ) : null}
         </div>
       ) : (
-        <form
-          action={saveCustom}
-          className="grid gap-3 sm:grid-cols-2"
-        >
+        <form action={saveCustom} className="grid gap-3 sm:grid-cols-2">
           <Field label="Название" htmlFor="product-name" className="sm:col-span-2">
             <input id="product-name" name="name" required placeholder="Мой продукт" className="field" />
           </Field>
@@ -222,7 +220,6 @@ export function AddProductPanel() {
 }
 
 export function RemoveProductButton({ productId }: { productId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   return (
@@ -232,8 +229,7 @@ export function RemoveProductButton({ productId }: { productId: string }) {
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          await deleteProductAction(productId);
-          router.refresh();
+          await deleteProduct(productId);
         })
       }
       className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-300 transition hover:bg-red-50 hover:text-red-600"

@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState, useTransition } from "react";
 import { Check, Loader2, Save } from "lucide-react";
 
-import { updateGoalAction, type GoalState } from "@/app/actions/diary";
 import { Button, Card, Field } from "@/components/ui";
+import { updateGoal } from "@/lib/local/repo";
 import { formatNumber, num } from "@/lib/utils";
 
 const PRESETS = [
@@ -18,7 +18,8 @@ export function SettingsForm({
 }: {
   initial: { kcal: number; protein: number; fat: number; carbs: number };
 }) {
-  const [state, formAction, pending] = useActionState<GoalState, FormData>(updateGoalAction, {});
+  const [pending, startTransition] = useTransition();
+  const [state, setState] = useState<{ ok?: boolean; error?: string }>({});
   const [kcal, setKcal] = useState(initial.kcal);
   const [protein, setProtein] = useState(initial.protein);
   const [fat, setFat] = useState(initial.fat);
@@ -27,6 +28,7 @@ export function SettingsForm({
   const macroKcal = protein * 4 + fat * 9 + carbs * 4;
   const diff = Math.round(macroKcal - kcal);
   const mismatch = Math.abs(diff) > Math.max(kcal * 0.08, 60);
+  const totalParts = protein * 4 + fat * 9 + carbs * 4 || 1;
 
   function applyPreset(preset: (typeof PRESETS)[number]) {
     setKcal(preset.kcal);
@@ -35,10 +37,17 @@ export function SettingsForm({
     setCarbs(preset.carbs);
   }
 
-  const totalParts = protein * 4 + fat * 9 + carbs * 4 || 1;
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setState({});
+    startTransition(async () => {
+      const result = await updateGoal({ kcal, protein, fat, carbs });
+      setState(result);
+    });
+  }
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={submit} className="space-y-5">
       <Card className="p-5">
         <h2 className="text-base font-semibold text-stone-900">Дневная норма</h2>
         <p className="mt-0.5 text-xs text-stone-500">
@@ -62,7 +71,6 @@ export function SettingsForm({
           <Field label="Калории, ккал" htmlFor="goal-kcal">
             <input
               id="goal-kcal"
-              name="kcal"
               type="number"
               min={800}
               max={10000}
@@ -77,7 +85,6 @@ export function SettingsForm({
           <Field label="Белки, г" htmlFor="goal-protein">
             <input
               id="goal-protein"
-              name="protein"
               type="number"
               min={0}
               step={1}
@@ -89,7 +96,6 @@ export function SettingsForm({
           <Field label="Жиры, г" htmlFor="goal-fat">
             <input
               id="goal-fat"
-              name="fat"
               type="number"
               min={0}
               step={1}
@@ -101,7 +107,6 @@ export function SettingsForm({
           <Field label="Углеводы, г" htmlFor="goal-carbs">
             <input
               id="goal-carbs"
-              name="carbs"
               type="number"
               min={0}
               step={1}

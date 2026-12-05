@@ -1,13 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Plus, Trash2 } from "lucide-react";
+import { Check, Loader2, Plus, Share2, Trash2, Upload } from "lucide-react";
 
-import { addDiaryEntryAction, deleteDiaryEntryAction } from "@/app/actions/diary";
-import { deleteRecipeAction } from "@/app/actions/recipes";
 import { Button, Field } from "@/components/ui";
+import type { Recipe } from "@/lib/local/types";
+import { readJsonFile, shareOrDownloadJson } from "@/lib/local/files";
+import {
+  addDiaryEntry,
+  buildRecipeShareFile,
+  deleteDiaryEntry,
+  deleteRecipe,
+  importRecipe,
+} from "@/lib/local/repo";
 import type { MealType } from "@/lib/types";
 import { MEALS } from "@/lib/types";
 import { formatNumber, num } from "@/lib/utils";
@@ -25,7 +32,6 @@ export function RecipeAddToDiary({
   perServingKcal: number;
   perServingProtein: number;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [servings, setServings] = useState(1);
   const [meal, setMeal] = useState<MealType>(defaultMeal);
@@ -37,7 +43,7 @@ export function RecipeAddToDiary({
     setError(null);
     setDone(false);
     startTransition(async () => {
-      const result = await addDiaryEntryAction({
+      const result = await addDiaryEntry({
         date: entryDate,
         meal,
         kind: "recipe",
@@ -49,7 +55,6 @@ export function RecipeAddToDiary({
         return;
       }
       setDone(true);
-      router.refresh();
     });
   }
 
@@ -112,7 +117,10 @@ export function RecipeAddToDiary({
       </Button>
 
       {done ? (
-        <Link href={`/diary?date=${entryDate}`} className="block text-center text-xs font-medium text-emerald-700 hover:underline">
+        <Link
+          href={`/diary/?date=${entryDate}`}
+          className="block text-center text-xs font-medium text-emerald-700 hover:underline"
+        >
           Открыть дневник за этот день
         </Link>
       ) : null}
@@ -121,18 +129,19 @@ export function RecipeAddToDiary({
 }
 
 export function DeleteRecipeButton({ recipeId }: { recipeId: string }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   function remove() {
     if (!window.confirm("Удалить рецепт? Это действие нельзя отменить.")) return;
     startTransition(async () => {
-      const result = await deleteRecipeAction(recipeId);
+      const result = await deleteRecipe(recipeId);
       if (result.error) {
         setError(result.error);
         return;
       }
-      window.location.assign("/recipes");
+      router.push("/recipes/");
     });
   }
 
@@ -148,7 +157,6 @@ export function DeleteRecipeButton({ recipeId }: { recipeId: string }) {
 }
 
 export function DeleteDiaryEntryButton({ entryId }: { entryId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   return (
@@ -158,13 +166,90 @@ export function DeleteDiaryEntryButton({ entryId }: { entryId: string }) {
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          await deleteDiaryEntryAction(entryId);
-          router.refresh();
+          await deleteDiaryEntry(entryId);
         })
       }
       className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-300 transition hover:bg-red-50 hover:text-red-600"
     >
       {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
     </button>
+  );
+}
+
+export function RecipeShareButton({ recipe }: { recipe: Recipe }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function share() {
+    setError(null);
+    setPending(true);
+    try {
+      const safeTitle = recipe.title
+        .toLowerCase()
+        .replace(/[^a-zа-яё0-9]+/gi, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 60);
+      await shareOrDownloadJson(`recipe-${safeTitle || "recipe"}.json`, buildRecipeShareFile(recipe));
+    } catch {
+      setError("Не удалось поделиться рецептом");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div>
+      <Button type="button" variant="outline" onClick={share} disabled={pending}>
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
+        Поделиться
+      </Button>
+      {error ? <p className="mt-1 text-xs text-red-600">{error}</p> : null}
+    </div>
+  );
+}
+
+export function ImportRecipeButton() {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleFile(file: File) {
+    setError(null);
+    setPending(true);
+    try {
+      const raw = await readJsonFile(file);
+      const result = await importRecipe(raw);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      if (result.id) router.push(`/recipes/view/?id=${result.id}`);
+    } catch {
+      setError("Не удалось прочитать файл рецепта");
+    } finally {
+      setPending(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  return (
+    <div>
+      <Button type="button" variant="outline" onClick={() => input.current?.click()} disabled={pending}>
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+        Импорт
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) handleFile(file);
+        }}
+      />
+      {error ? <p className="mt-1 max-w-56 text-xs text-red-600">{error}</p> : null}
+    </div>
   );
 }

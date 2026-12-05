@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useLiveQuery } from "dexie-react-hooks";
 import {
   ArrowRight,
   BookOpen,
@@ -13,9 +16,8 @@ import {
 import { MacroBar, MacroRing } from "@/components/macro";
 import { SuggestionList } from "@/components/suggestions";
 import { Badge, Button, Card, CardContent, PageHeader } from "@/components/ui";
-import { requireUser } from "@/lib/auth";
 import { formatDateHuman, toISODate, weekdayName } from "@/lib/date";
-import { prisma } from "@/lib/db";
+import { getProfile, listDiary, listProducts, listRecipes } from "@/lib/local/repo";
 import { subtractMacros, sumMacros } from "@/lib/macros";
 import { buildSuggestions } from "@/lib/suggest";
 import type { MealType } from "@/lib/types";
@@ -30,32 +32,34 @@ function defaultMeal(): MealType {
   return "snack";
 }
 
-export default async function DashboardPage() {
-  const user = await requireUser();
+export default function DashboardPage() {
   const today = toISODate();
 
-  const [entries, recipes, products] = await Promise.all([
-    prisma.diaryEntry.findMany({
-      where: { userId: user.id, date: today },
-      orderBy: { createdAt: "asc" },
-    }),
-    prisma.recipe.findMany({
-      where: { userId: user.id },
-      include: { tags: { include: { tag: true } } },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.product.findMany({
-      where: { OR: [{ isBasic: true }, { createdById: user.id }] },
-      orderBy: [{ isBasic: "desc" }, { name: "asc" }],
-    }),
-  ]);
+  const data = useLiveQuery(async () => {
+    const profile = await getProfile();
+    if (!profile) return null;
+    const [entries, recipes, products] = await Promise.all([
+      listDiary(today),
+      listRecipes(),
+      listProducts(),
+    ]);
+    return { profile, entries, recipes, products };
+  }, [today]);
 
-  const goal = user.goal ?? {
-    kcal: 2000,
-    protein: 120,
-    fat: 65,
-    carbs: 240,
-  };
+  if (data === undefined) {
+    return (
+      <div className="space-y-4">
+        <div className="h-8 w-56 animate-pulse rounded-lg bg-stone-200/70" />
+        <div className="h-40 animate-pulse rounded-2xl bg-stone-200/50" />
+        <div className="h-28 animate-pulse rounded-2xl bg-stone-200/40" />
+      </div>
+    );
+  }
+
+  if (data === null) return null;
+
+  const { profile, entries, recipes, products } = data;
+  const goal = profile.goal;
 
   const consumed = sumMacros(
     entries.map((entry) => ({
@@ -66,10 +70,7 @@ export default async function DashboardPage() {
     })),
   );
 
-  const remaining = subtractMacros(
-    { kcal: goal.kcal, protein: goal.protein, fat: goal.fat, carbs: goal.carbs },
-    consumed,
-  );
+  const remaining = subtractMacros(goal, consumed);
 
   const suggestions = buildSuggestions(
     remaining,
@@ -85,7 +86,7 @@ export default async function DashboardPage() {
       servingGrams: recipe.totalGrams > 0 ? recipe.totalGrams / recipe.servings : 0,
       videoUrl: recipe.videoUrl,
       description: recipe.description,
-      tags: recipe.tags.map((item) => item.tag.name),
+      tags: recipe.tags.map((tag) => tag.name),
     })),
     products.map((product) => ({
       id: product.id,
@@ -101,13 +102,12 @@ export default async function DashboardPage() {
     })),
   );
 
-  const name = user.name || user.email.split("@")[0];
   const over = remaining.kcal < 0;
 
   return (
     <div className="space-y-7">
       <PageHeader
-        title={`Привет, ${name}!`}
+        title={`Привет, ${profile.name}!`}
         description={`${weekdayName(today)}, ${formatDateHuman(today)}`}
         action={
           <div className="flex gap-2">
@@ -258,7 +258,7 @@ export default async function DashboardPage() {
             {recipes.slice(0, 3).map((recipe) => (
               <Link
                 key={recipe.id}
-                href={`/recipes/${recipe.id}`}
+                href={`/recipes/view/?id=${recipe.id}`}
                 className="surface group p-4 transition hover:-translate-y-0.5 hover:shadow-md"
               >
                 <p className="line-clamp-2 font-medium text-stone-900 group-hover:text-emerald-700">
@@ -268,13 +268,13 @@ export default async function DashboardPage() {
                   {formatNumber(recipe.totalKcal / recipe.servings, 0)} ккал / порция
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {recipe.tags.slice(0, 3).map((item) => (
+                  {recipe.tags.slice(0, 3).map((tag) => (
                     <span
-                      key={item.tagId}
+                      key={tag.id}
                       className="rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
-                      style={{ backgroundColor: item.tag.color }}
+                      style={{ backgroundColor: tag.color }}
                     >
-                      {item.tag.name}
+                      {tag.name}
                     </span>
                   ))}
                 </div>

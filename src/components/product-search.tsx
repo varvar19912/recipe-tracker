@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, Store, WifiOff } from "lucide-react";
 
-import { searchProductsAction, type ProductListItem } from "@/app/actions/products";
-import type { OffProduct } from "@/lib/off";
+import { searchOffProducts, type OffProduct } from "@/lib/off";
+import { searchLocalProducts } from "@/lib/local/repo";
+import type { Product } from "@/lib/local/types";
 import { cn, formatNumber } from "@/lib/utils";
 
 export type PickedProduct = {
@@ -28,7 +29,7 @@ export function ProductSearch({
   className?: string;
 }) {
   const [query, setQuery] = useState("");
-  const [local, setLocal] = useState<ProductListItem[]>([]);
+  const [local, setLocal] = useState<Product[]>([]);
   const [off, setOff] = useState<OffProduct[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -61,10 +62,12 @@ export function ProductSearch({
 
     const timeout = setTimeout(async () => {
       try {
-        const result = await searchProductsAction(trimmed);
+        const localItems = await searchLocalProducts(trimmed);
+        const online = typeof navigator === "undefined" || navigator.onLine;
+        const offItems = online ? await searchOffProducts(trimmed, 20) : [];
         if (current !== requestId.current) return;
-        setLocal(result.local);
-        setOff(result.off);
+        setLocal(localItems);
+        setOff(offItems);
         setOpen(true);
       } finally {
         if (current === requestId.current) setLoading(false);

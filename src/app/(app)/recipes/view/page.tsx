@@ -1,14 +1,16 @@
-import type { Metadata } from "next";
+"use client";
+
+import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowLeft, Clock, Film, Pencil, Scale, Utensils } from "lucide-react";
 
 import { MacroBar } from "@/components/macro";
-import { DeleteRecipeButton, RecipeAddToDiary } from "@/components/recipe-actions";
+import { DeleteRecipeButton, RecipeAddToDiary, RecipeShareButton } from "@/components/recipe-actions";
 import { Badge, Button, Card, CardContent } from "@/components/ui";
-import { requireUser } from "@/lib/auth";
 import { toISODate } from "@/lib/date";
-import { prisma } from "@/lib/db";
+import { getRecipe } from "@/lib/local/repo";
 import { per100 } from "@/lib/macros";
 import type { MealType } from "@/lib/types";
 import { formatNumber, plural } from "@/lib/utils";
@@ -22,29 +24,34 @@ function defaultMeal(): MealType {
   return "snack";
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const recipe = await prisma.recipe.findUnique({ where: { id }, select: { title: true } });
-  return { title: recipe?.title ?? "Рецепт" };
-}
+function RecipeView() {
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id") ?? "";
+  const recipe = useLiveQuery(() => (id ? getRecipe(id) : Promise.resolve(null)), [id]);
 
-export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
-  const { id } = await params;
+  if (recipe === undefined) {
+    return (
+      <div className="space-y-4">
+        <div className="h-8 w-64 animate-pulse rounded-lg bg-stone-200/70" />
+        <div className="h-56 animate-pulse rounded-2xl bg-stone-200/50" />
+      </div>
+    );
+  }
 
-  const recipe = await prisma.recipe.findFirst({
-    where: { id, userId: user.id },
-    include: {
-      ingredients: { orderBy: { position: "asc" } },
-      tags: { include: { tag: true } },
-    },
-  });
-
-  if (!recipe) notFound();
+  if (recipe === null) {
+    return (
+      <div className="surface mx-auto max-w-md p-8 text-center">
+        <p className="font-medium text-stone-800">Рецепт не найден</p>
+        <p className="mt-1 text-sm text-stone-500">Возможно, он был удалён.</p>
+        <Link href="/recipes" className="mt-4 inline-block">
+          <Button>
+            <ArrowLeft className="h-4 w-4" />
+            К рецептам
+          </Button>
+        </Link>
+      </div>
+    );
+  }
 
   const totals = {
     kcal: recipe.totalKcal,
@@ -81,13 +88,13 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-500">{recipe.description}</p>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {recipe.tags.map((item) => (
+            {recipe.tags.map((tag) => (
               <span
-                key={item.tagId}
+                key={tag.id}
                 className="rounded-full px-2.5 py-1 text-[11px] font-medium text-white"
-                style={{ backgroundColor: item.tag.color }}
+                style={{ backgroundColor: tag.color }}
               >
-                {item.tag.name}
+                {tag.name}
               </span>
             ))}
             {recipe.cookTimeMin ? (
@@ -102,17 +109,19 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
             </Badge>
             <Badge tone="neutral">
               <Utensils className="h-3 w-3" />
-              {formatNumber(recipe.servings, 1)}{" "}
-              {plural(recipe.servings, "порция", "порции", "порций")}
+              {formatNumber(recipe.servings, 1)} {plural(recipe.servings, "порция", "порции", "порций")}
             </Badge>
           </div>
         </div>
-        <Link href={`/recipes/${recipe.id}/edit`}>
-          <Button variant="outline">
-            <Pencil className="h-4 w-4" />
-            Редактировать
-          </Button>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <RecipeShareButton recipe={recipe} />
+          <Link href={`/recipes/edit/?id=${recipe.id}`}>
+            <Button variant="outline">
+              <Pencil className="h-4 w-4" />
+              Редактировать
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
@@ -146,9 +155,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           <Card>
             <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4">
               <h2 className="font-semibold text-stone-900">Ингредиенты</h2>
-              <span className="text-xs text-stone-400">
-                {formatNumber(recipe.totalGrams, 0)} г всего
-              </span>
+              <span className="text-xs text-stone-400">{formatNumber(recipe.totalGrams, 0)} г всего</span>
             </div>
             <div className="divide-y divide-stone-100">
               {recipe.ingredients.map((ingredient) => (
@@ -201,9 +208,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
               <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-stone-50 p-3 text-xs">
                 <div>
                   <p className="text-stone-400">На 100 г</p>
-                  <p className="mt-1 font-medium text-stone-700">
-                    {formatNumber(per100g.kcal, 0)} ккал
-                  </p>
+                  <p className="mt-1 font-medium text-stone-700">{formatNumber(per100g.kcal, 0)} ккал</p>
                   <p className="text-[11px] text-stone-500">
                     Б {formatNumber(per100g.protein, 1)} · Ж {formatNumber(per100g.fat, 1)} · У{" "}
                     {formatNumber(per100g.carbs, 1)}
@@ -238,5 +243,20 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RecipePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-8 w-64 animate-pulse rounded-lg bg-stone-200/70" />
+          <div className="h-56 animate-pulse rounded-2xl bg-stone-200/50" />
+        </div>
+      }
+    >
+      <RecipeView />
+    </Suspense>
   );
 }

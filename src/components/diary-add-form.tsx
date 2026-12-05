@@ -1,11 +1,10 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Check, Loader2, Plus, Search } from "lucide-react";
 
-import { addDiaryEntryAction } from "@/app/actions/diary";
 import { Badge, Button, Card } from "@/components/ui";
+import { addDiaryEntry } from "@/lib/local/repo";
 import type { MealType } from "@/lib/types";
 import { MEALS } from "@/lib/types";
 import { formatNumber, num } from "@/lib/utils";
@@ -42,7 +41,6 @@ export function DiaryAddForm({
   recipes: RecipeOption[];
   products: ProductOption[];
 }) {
-  const router = useRouter();
   const [tab, setTab] = useState<"recipe" | "product">(recipes.length > 0 ? "recipe" : "product");
   const [query, setQuery] = useState("");
   const [selectedRecipe, setSelectedRecipe] = useState<string | null>(null);
@@ -107,7 +105,7 @@ export function DiaryAddForm({
     }
 
     startTransition(async () => {
-      const result = await addDiaryEntryAction(
+      const result = await addDiaryEntry(
         tab === "recipe"
           ? { date, meal, kind: "recipe", id: selectedRecipe!, servings }
           : { date, meal, kind: "product", id: selectedProduct!, grams },
@@ -122,7 +120,6 @@ export function DiaryAddForm({
       setQuery("");
       setServings(1);
       setGrams(100);
-      router.refresh();
     });
   }
 

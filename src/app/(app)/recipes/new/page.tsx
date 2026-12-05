@@ -1,18 +1,13 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
 
 import { RecipeForm } from "@/components/recipe-form";
 import { PageHeader } from "@/components/ui";
-import { requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { listTags } from "@/lib/local/repo";
 
-export const metadata: Metadata = { title: "Новый рецепт" };
-
-export default async function NewRecipePage() {
-  const user = await requireUser();
-  const tags = await prisma.tag.findMany({
-    where: { userId: user.id },
-    orderBy: { name: "asc" },
-  });
+export default function NewRecipePage() {
+  const tags = useLiveQuery(() => listTags(), []);
 
   return (
     <div className="space-y-6">
@@ -20,7 +15,7 @@ export default async function NewRecipePage() {
         title="Новый рецепт"
         description="Добавьте ингредиенты — калории и БЖУ посчитаются автоматически."
       />
-      <RecipeForm availableTags={tags} />
+      {tags ? <RecipeForm availableTags={tags} /> : null}
     </div>
   );
 }

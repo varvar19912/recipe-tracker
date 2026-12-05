@@ -1,12 +1,15 @@
-import type { Metadata } from "next";
+"use client";
+
+import { Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useLiveQuery } from "dexie-react-hooks";
 import { CalendarDays, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 
 import { MacroBar } from "@/components/macro";
 import { DiaryAddForm } from "@/components/diary-add-form";
 import { DeleteDiaryEntryButton } from "@/components/recipe-actions";
 import { Button, Card, PageHeader } from "@/components/ui";
-import { requireUser } from "@/lib/auth";
 import {
   formatDateHuman,
   isValidISODate,
@@ -15,13 +18,11 @@ import {
   toISODate,
   weekdayName,
 } from "@/lib/date";
-import { prisma } from "@/lib/db";
+import { getProfile, listDiary, listProducts, listRecipes } from "@/lib/local/repo";
 import { subtractMacros, sumMacros } from "@/lib/macros";
 import type { MealType } from "@/lib/types";
 import { MEALS } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
-
-export const metadata: Metadata = { title: "Дневник" };
 
 function defaultMeal(): MealType {
   const hour = new Date().getHours();
@@ -31,41 +32,35 @@ function defaultMeal(): MealType {
   return "snack";
 }
 
-export default async function DiaryPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ date?: string }>;
-}) {
-  const user = await requireUser();
-  const params = await searchParams;
+function Diary() {
+  const searchParams = useSearchParams();
   const today = toISODate();
-  const date = isValidISODate(params.date) ? params.date : today;
+  const paramDate = searchParams.get("date") ?? undefined;
+  const date = isValidISODate(paramDate) ? paramDate : today;
 
-  const [entries, recipes, products] = await Promise.all([
-    prisma.diaryEntry.findMany({
-      where: { userId: user.id, date },
-      orderBy: { createdAt: "asc" },
-    }),
-    prisma.recipe.findMany({
-      where: { userId: user.id },
-      orderBy: { title: "asc" },
-      select: {
-        id: true,
-        title: true,
-        servings: true,
-        totalKcal: true,
-        totalProtein: true,
-        totalFat: true,
-        totalCarbs: true,
-      },
-    }),
-    prisma.product.findMany({
-      where: { OR: [{ isBasic: true }, { createdById: user.id }] },
-      orderBy: [{ isBasic: "desc" }, { name: "asc" }],
-    }),
-  ]);
+  const data = useLiveQuery(async () => {
+    const [entries, recipes, products, profile] = await Promise.all([
+      listDiary(date),
+      listRecipes(),
+      listProducts(),
+      getProfile(),
+    ]);
+    return { entries, recipes, products, profile };
+  }, [date]);
 
-  const goal = user.goal ?? { kcal: 2000, protein: 120, fat: 65, carbs: 240 };
+  if (!data) {
+    return (
+      <div className="space-y-4">
+        <div className="h-8 w-56 animate-pulse rounded-lg bg-stone-200/70" />
+        <div className="h-32 animate-pulse rounded-2xl bg-stone-200/50" />
+        <div className="h-64 animate-pulse rounded-2xl bg-stone-200/40" />
+      </div>
+    );
+  }
+
+  const { entries, recipes, products } = data;
+  const goal = data.profile?.goal ?? { kcal: 2200, protein: 150, fat: 70, carbs: 250 };
+
   const consumed = sumMacros(
     entries.map((entry) => ({
       kcal: entry.kcal,
@@ -74,11 +69,7 @@ export default async function DiaryPage({
       carbs: entry.carbs,
     })),
   );
-  const remaining = subtractMacros(
-    { kcal: goal.kcal, protein: goal.protein, fat: goal.fat, carbs: goal.carbs },
-    consumed,
-  );
-
+  const remaining = subtractMacros(goal, consumed);
   const label = relativeDayLabel(date);
 
   return (
@@ -88,7 +79,7 @@ export default async function DiaryPage({
         description={`${label ? `${label} · ` : ""}${weekdayName(date)}, ${formatDateHuman(date)}`}
         action={
           <div className="flex items-center gap-2">
-            <Link href={`/diary?date=${shiftISODate(date, -1)}`}>
+            <Link href={`/diary/?date=${shiftISODate(date, -1)}`}>
               <Button variant="outline" size="icon" aria-label="Предыдущий день">
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -99,7 +90,7 @@ export default async function DiaryPage({
                 Сегодня
               </Button>
             </Link>
-            <Link href={`/diary?date=${shiftISODate(date, 1)}`}>
+            <Link href={`/diary/?date=${shiftISODate(date, 1)}`}>
               <Button variant="outline" size="icon" aria-label="Следующий день">
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -242,5 +233,20 @@ export default async function DiaryPage({
         </div>
       </div>
     </div>
+  );
+}
+
+export default function DiaryPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-8 w-56 animate-pulse rounded-lg bg-stone-200/70" />
+          <div className="h-32 animate-pulse rounded-2xl bg-stone-200/50" />
+        </div>
+      }
+    >
+      <Diary />
+    </Suspense>
   );
 }

@@ -31,7 +31,7 @@ export function DesktopSidebar({ userName }: { userName: string }) {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-stone-200 bg-white/80 px-4 py-6 backdrop-blur lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-stone-300/60 bg-ui/90 px-4 py-6 backdrop-blur lg:flex">
       <Link href="/dashboard" className="flex items-center gap-2.5 px-2 text-lg font-semibold text-stone-900">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
           <Flame className="h-5 w-5" />
@@ -88,7 +88,7 @@ export function DesktopSidebar({ userName }: { userName: string }) {
 
 export function MobileHeader({ userName }: { userName: string }) {
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-[#f5f5f0]/90 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-300/60 bg-ui/95 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
       <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-stone-900">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
           <Flame className="h-4 w-4" />
@@ -108,7 +108,7 @@ export function MobileNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-300/60 bg-ui/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <div className="grid grid-cols-5">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);

@@ -58,7 +58,7 @@ export default function ProductsPage() {
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-sm font-semibold tabular-nums text-stone-700">
+                    <p className="text-sm font-semibold tabular-nums text-kcal-ink">
                       {formatNumber(product.kcal100, 0)}
                     </p>
                     <p className="text-[10px] text-stone-400">ккал / 100 г</p>
@@ -92,7 +92,7 @@ export default function ProductsPage() {
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-sm font-semibold tabular-nums text-stone-700">
+                  <p className="text-sm font-semibold tabular-nums text-kcal-ink">
                     {formatNumber(product.kcal100, 0)}
                   </p>
                   <p className="text-[10px] text-stone-400">ккал / 100 г</p>

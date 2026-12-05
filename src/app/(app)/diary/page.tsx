@@ -103,7 +103,7 @@ function Diary() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wide text-stone-400">Съедено</p>
-            <p className="text-2xl font-semibold tabular-nums text-stone-900">
+            <p className="text-2xl font-semibold tabular-nums text-kcal-ink">
               {formatNumber(consumed.kcal, 0)}
               <span className="ml-1 text-sm font-normal text-stone-400">/ {formatNumber(goal.kcal, 0)} ккал</span>
             </p>
@@ -157,7 +157,7 @@ function Diary() {
                             {` · Б ${formatNumber(entry.protein, 1)} · Ж ${formatNumber(entry.fat, 1)} · У ${formatNumber(entry.carbs, 1)}`}
                           </p>
                         </div>
-                        <span className="shrink-0 text-sm font-semibold tabular-nums text-stone-700">
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-kcal-ink">
                           {formatNumber(entry.kcal, 0)}
                         </span>
                         <DeleteDiaryEntryButton entryId={entry.id} />
@@ -200,25 +200,25 @@ function Diary() {
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-stone-500">Калории</dt>
-                <dd className="font-medium tabular-nums text-stone-800">
+                <dd className="font-medium tabular-nums text-kcal-ink">
                   {formatNumber(remaining.kcal, 0)} ккал
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-stone-500">Белки</dt>
-                <dd className="font-medium tabular-nums text-sky-700">
+                <dd className="font-medium tabular-nums text-protein-ink">
                   {formatNumber(remaining.protein, 1)} г
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-stone-500">Жиры</dt>
-                <dd className="font-medium tabular-nums text-amber-700">
+                <dd className="font-medium tabular-nums text-fat-ink">
                   {formatNumber(remaining.fat, 1)} г
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-stone-500">Углеводы</dt>
-                <dd className="font-medium tabular-nums text-violet-700">
+                <dd className="font-medium tabular-nums text-carbs-ink">
                   {formatNumber(remaining.carbs, 1)} г
                 </dd>
               </div>

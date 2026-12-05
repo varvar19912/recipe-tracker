@@ -22,7 +22,7 @@ import { subtractMacros, sumMacros } from "@/lib/macros";
 import { buildSuggestions } from "@/lib/suggest";
 import type { MealType } from "@/lib/types";
 import { mealLabel } from "@/lib/types";
-import { formatNumber } from "@/lib/utils";
+import { formatNumber, tagTextColor } from "@/lib/utils";
 
 function defaultMeal(): MealType {
   const hour = new Date().getHours();
@@ -139,7 +139,7 @@ export default function DashboardPage() {
             <p className="text-xs uppercase tracking-wide text-stone-400">
               {over ? "Перебор за сегодня" : "Осталось на сегодня"}
             </p>
-            <p className={`text-2xl font-semibold tabular-nums ${over ? "text-red-600" : "text-stone-900"}`}>
+            <p className={`text-2xl font-semibold tabular-nums ${over ? "text-red-600" : "text-kcal-ink"}`}>
               {formatNumber(Math.abs(remaining.kcal), 0)} ккал
             </p>
           </div>
@@ -211,7 +211,7 @@ export default function DashboardPage() {
                       {entry.recipeId ? ` · ${formatNumber(entry.servings, 1)} порц.` : ""}
                     </p>
                   </div>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-stone-700">
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-kcal-ink">
                     {formatNumber(entry.kcal, 0)} ккал
                   </span>
                 </li>
@@ -271,8 +271,8 @@ export default function DashboardPage() {
                   {recipe.tags.slice(0, 3).map((tag) => (
                     <span
                       key={tag.id}
-                      className="rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
-                      style={{ backgroundColor: tag.color }}
+                      className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                      style={{ backgroundColor: tag.color, color: tagTextColor(tag.color) }}
                     >
                       {tag.name}
                     </span>

@@ -142,7 +142,7 @@ export function ProductSearch({
                       <span className="block truncate text-[11px] text-stone-400">{product.brand}</span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 text-xs tabular-nums text-stone-500">
+                  <span className="shrink-0 text-xs tabular-nums text-kcal-ink">
                     {formatNumber(product.kcal100, 0)} ккал
                   </span>
                 </button>
@@ -181,7 +181,7 @@ export function ProductSearch({
                       {formatNumber(product.carbs100, 1)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs tabular-nums text-stone-500">
+                  <span className="shrink-0 text-xs tabular-nums text-kcal-ink">
                     {formatNumber(product.kcal100, 0)} ккал
                   </span>
                 </button>

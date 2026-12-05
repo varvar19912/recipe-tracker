@@ -102,7 +102,7 @@ export function SuggestionList({
             <Card key={suggestion.key} className="flex flex-col p-4">
               <div className="flex items-start justify-between gap-2">
                 <Badge tone={KIND_TONE[suggestion.kind]}>{KIND_LABEL[suggestion.kind]}</Badge>
-                <span className="text-sm font-semibold tabular-nums text-stone-900">
+                <span className="text-sm font-semibold tabular-nums text-kcal-ink">
                   {formatNumber(suggestion.macros.kcal, 0)} ккал
                 </span>
               </div>
@@ -121,13 +121,13 @@ export function SuggestionList({
               </ul>
 
               <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
-                <span className="rounded-full bg-sky-50 px-2 py-0.5 font-medium text-sky-700">
+                <span className="rounded-full bg-protein px-2 py-0.5 font-semibold text-stone-950">
                   Б {formatNumber(suggestion.macros.protein, 1)}
                 </span>
-                <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
+                <span className="rounded-full bg-fat px-2 py-0.5 font-semibold text-stone-950">
                   Ж {formatNumber(suggestion.macros.fat, 1)}
                 </span>
-                <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700">
+                <span className="rounded-full bg-carbs px-2 py-0.5 font-semibold text-white">
                   У {formatNumber(suggestion.macros.carbs, 1)}
                 </span>
               </div>

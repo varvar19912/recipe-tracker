@@ -120,7 +120,7 @@ export function SettingsForm({
         <div className="mt-4 rounded-xl bg-stone-50 p-4 text-xs text-stone-600">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span>
-              Из БЖУ: <strong className="text-stone-800">{formatNumber(macroKcal, 0)} ккал</strong>
+              Из БЖУ: <strong className="text-kcal-ink">{formatNumber(macroKcal, 0)} ккал</strong>
             </span>
             <span>
               Б {Math.round((protein * 4 * 100) / totalParts)}% · Ж{" "}

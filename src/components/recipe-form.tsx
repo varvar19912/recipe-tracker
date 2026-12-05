@@ -9,7 +9,7 @@ import { ProductSearch, type PickedProduct } from "@/components/product-search";
 import { Badge, Button, Card, Field } from "@/components/ui";
 import { saveRecipe } from "@/lib/local/repo";
 import type { RecipeInput } from "@/lib/types";
-import { formatNumber, num } from "@/lib/utils";
+import { formatNumber, num, tagTextColor } from "@/lib/utils";
 
 type EditableIngredient = {
   key: string;
@@ -349,7 +349,7 @@ export function RecipeForm({
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-sky-500">
+                      <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-protein-ink">
                         Белки
                       </span>
                       <input
@@ -364,7 +364,7 @@ export function RecipeForm({
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-amber-500">
+                      <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-fat-ink">
                         Жиры
                       </span>
                       <input
@@ -379,7 +379,7 @@ export function RecipeForm({
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-violet-500">
+                      <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-carbs-ink">
                         Углеводы
                       </span>
                       <input
@@ -396,12 +396,12 @@ export function RecipeForm({
                   </div>
 
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-stone-500">
-                    <span className="font-medium text-stone-700">
+                    <span className="font-semibold text-kcal-ink">
                       {formatNumber(item.kcal100 * factor, 0)} ккал
                     </span>
-                    <span className="text-sky-600">Б {formatNumber(item.protein100 * factor, 1)}</span>
-                    <span className="text-amber-600">Ж {formatNumber(item.fat100 * factor, 1)}</span>
-                    <span className="text-violet-600">У {formatNumber(item.carbs100 * factor, 1)}</span>
+                    <span className="text-protein-ink">Б {formatNumber(item.protein100 * factor, 1)}</span>
+                    <span className="text-fat-ink">Ж {formatNumber(item.fat100 * factor, 1)}</span>
+                    <span className="text-carbs-ink">У {formatNumber(item.carbs100 * factor, 1)}</span>
                   </div>
                 </div>
               );
@@ -410,7 +410,7 @@ export function RecipeForm({
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm">
-          <span className="font-medium text-emerald-900">
+          <span className="font-medium text-kcal-ink">
             Итого: {formatNumber(totals.kcal, 0)} ккал
           </span>
           <span className="text-xs text-emerald-800/70">
@@ -418,7 +418,7 @@ export function RecipeForm({
             {formatNumber(totals.fat, 1)} · У {formatNumber(totals.carbs, 1)}
           </span>
           {servings > 0 ? (
-            <span className="ml-auto text-xs font-medium text-emerald-800">
+            <span className="ml-auto text-xs font-medium text-kcal-ink">
               {formatNumber(totals.kcal / servings, 0)} ккал / порция
             </span>
           ) : null}
@@ -447,10 +447,12 @@ export function RecipeForm({
                   onClick={() => toggleTag(tag.name)}
                   className={
                     active
-                      ? "rounded-full px-2.5 py-1 text-[11px] font-medium text-white"
+                      ? "rounded-full px-2.5 py-1 text-[11px] font-medium"
                       : "rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-500 hover:border-stone-300"
                   }
-                  style={active ? { backgroundColor: tag.color } : undefined}
+                  style={
+                    active ? { backgroundColor: tag.color, color: tagTextColor(tag.color) } : undefined
+                  }
                 >
                   {tag.name}
                 </button>

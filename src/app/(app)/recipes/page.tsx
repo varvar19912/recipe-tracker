@@ -8,7 +8,7 @@ import { BookOpen, Clock, Plus, Search, Video } from "lucide-react";
 import { ImportRecipeButton } from "@/components/recipe-actions";
 import { Badge, Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { listRecipes, listTags } from "@/lib/local/repo";
-import { formatNumber, plural } from "@/lib/utils";
+import { formatNumber, plural, tagTextColor } from "@/lib/utils";
 
 type SortKey = "new" | "kcal-asc" | "kcal-desc" | "protein-desc" | "time-asc" | "title";
 
@@ -216,7 +216,7 @@ export default function RecipesPage() {
 
                 <div className="mt-4 flex items-end justify-between gap-2">
                   <div>
-                    <p className="text-2xl font-semibold leading-none tabular-nums text-stone-900">
+                    <p className="text-2xl font-semibold leading-none tabular-nums text-kcal-ink">
                       {formatNumber(perServing.kcal, 0)}
                       <span className="ml-1 text-xs font-normal text-stone-400">ккал / порция</span>
                     </p>
@@ -244,8 +244,8 @@ export default function RecipesPage() {
                     {recipe.tags.map((tag) => (
                       <span
                         key={tag.id}
-                        className="rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
-                        style={{ backgroundColor: tag.color }}
+                        className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                        style={{ backgroundColor: tag.color, color: tagTextColor(tag.color) }}
                       >
                         {tag.name}
                       </span>

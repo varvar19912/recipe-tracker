@@ -59,15 +59,16 @@ export function CardContent({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("p-5", className)} {...props} />;
 }
 
-type BadgeTone = "neutral" | "green" | "amber" | "blue" | "red" | "purple";
+type BadgeTone = "neutral" | "green" | "amber" | "blue" | "red" | "purple" | "kcal";
 
 const badgeTones: Record<BadgeTone, string> = {
-  neutral: "bg-stone-100 text-stone-600",
-  green: "bg-emerald-50 text-emerald-700",
-  amber: "bg-amber-50 text-amber-700",
-  blue: "bg-sky-50 text-sky-700",
-  red: "bg-red-50 text-red-700",
-  purple: "bg-violet-50 text-violet-700",
+  neutral: "bg-white/60 text-stone-700",
+  green: "bg-emerald-600 text-white",
+  amber: "bg-fat text-stone-950",
+  blue: "bg-protein text-stone-950",
+  red: "bg-red-100 text-red-800",
+  purple: "bg-carbs text-white",
+  kcal: "bg-kcal text-white",
 };
 
 export function Badge({

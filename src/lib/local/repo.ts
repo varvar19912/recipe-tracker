@@ -15,7 +15,7 @@ import type {
 
 const SEED_KEY = "seed:basic-products:v1";
 
-const TAG_COLORS = ["#059669", "#0284c7", "#7c3aed", "#db2777", "#d97706", "#dc2626", "#0d9488", "#4f46e5"];
+const TAG_COLORS = ["#8d6cab", "#8cadd6", "#ebab8b", "#a12c36", "#a94e86", "#5c3f7a", "#d18c69", "#33577a"];
 
 const MEALS: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 

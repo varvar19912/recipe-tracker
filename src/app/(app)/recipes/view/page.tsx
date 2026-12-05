@@ -13,7 +13,7 @@ import { toISODate } from "@/lib/date";
 import { getRecipe } from "@/lib/local/repo";
 import { per100 } from "@/lib/macros";
 import type { MealType } from "@/lib/types";
-import { formatNumber, plural } from "@/lib/utils";
+import { formatNumber, plural, tagTextColor } from "@/lib/utils";
 import { parseVideoUrl } from "@/lib/video";
 
 function defaultMeal(): MealType {
@@ -91,8 +91,8 @@ function RecipeView() {
             {recipe.tags.map((tag) => (
               <span
                 key={tag.id}
-                className="rounded-full px-2.5 py-1 text-[11px] font-medium text-white"
-                style={{ backgroundColor: tag.color }}
+                className="rounded-full px-2.5 py-1 text-[11px] font-medium"
+                style={{ backgroundColor: tag.color, color: tagTextColor(tag.color) }}
               >
                 {tag.name}
               </span>
@@ -171,7 +171,7 @@ function RecipeView() {
                     <p className="text-sm font-medium tabular-nums text-stone-700">
                       {formatNumber(ingredient.grams, 0)} г
                     </p>
-                    <p className="text-[11px] tabular-nums text-stone-400">
+                    <p className="text-[11px] tabular-nums text-kcal-ink/80">
                       {formatNumber(ingredient.kcal, 0)} ккал
                     </p>
                   </div>
@@ -180,7 +180,7 @@ function RecipeView() {
             </div>
             <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/60 px-5 py-3 text-sm">
               <span className="font-medium text-stone-700">Итого</span>
-              <span className="font-semibold tabular-nums text-stone-900">
+              <span className="font-semibold tabular-nums text-kcal-ink">
                 {formatNumber(totals.kcal, 0)} ккал
               </span>
             </div>
@@ -191,7 +191,7 @@ function RecipeView() {
           <Card>
             <CardContent>
               <p className="text-xs uppercase tracking-wide text-stone-400">На порцию</p>
-              <p className="mt-1 text-4xl font-semibold tabular-nums text-stone-900">
+              <p className="mt-1 text-4xl font-semibold tabular-nums text-kcal-ink">
                 {formatNumber(perServing.kcal, 0)}
                 <span className="ml-1.5 text-sm font-normal text-stone-400">ккал</span>
               </p>
@@ -208,7 +208,7 @@ function RecipeView() {
               <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-stone-50 p-3 text-xs">
                 <div>
                   <p className="text-stone-400">На 100 г</p>
-                  <p className="mt-1 font-medium text-stone-700">{formatNumber(per100g.kcal, 0)} ккал</p>
+                  <p className="mt-1 font-medium text-kcal-ink">{formatNumber(per100g.kcal, 0)} ккал</p>
                   <p className="text-[11px] text-stone-500">
                     Б {formatNumber(per100g.protein, 1)} · Ж {formatNumber(per100g.fat, 1)} · У{" "}
                     {formatNumber(per100g.carbs, 1)}
@@ -216,7 +216,7 @@ function RecipeView() {
                 </div>
                 <div>
                   <p className="text-stone-400">Всего в блюде</p>
-                  <p className="mt-1 font-medium text-stone-700">{formatNumber(totals.kcal, 0)} ккал</p>
+                  <p className="mt-1 font-medium text-kcal-ink">{formatNumber(totals.kcal, 0)} ккал</p>
                   <p className="text-[11px] text-stone-500">
                     Б {formatNumber(totals.protein, 1)} · Ж {formatNumber(totals.fat, 1)} · У{" "}
                     {formatNumber(totals.carbs, 1)}

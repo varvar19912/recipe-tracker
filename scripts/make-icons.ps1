@@ -17,8 +17,9 @@ function New-Icon {
     $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
     $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
-    $emerald = [System.Drawing.ColorTranslator]::FromHtml("#059669")
-    $background = New-Object System.Drawing.SolidBrush $emerald
+    $interface = [System.Drawing.ColorTranslator]::FromHtml("#E4B6D2")
+    $ink = [System.Drawing.ColorTranslator]::FromHtml("#8D6CAB")
+    $background = New-Object System.Drawing.SolidBrush $interface
     $graphics.FillRectangle($background, 0, 0, $Size, $Size)
 
     $diameter = [int]($Size * $CircleRatio)
@@ -28,7 +29,7 @@ function New-Icon {
 
     $fontSize = [single]($Size * $FontRatio)
     $font = New-Object System.Drawing.Font "Segoe UI", $fontSize, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
-    $textBrush = New-Object System.Drawing.SolidBrush $emerald
+    $textBrush = New-Object System.Drawing.SolidBrush $ink
     $format = New-Object System.Drawing.StringFormat
     $format.Alignment = [System.Drawing.StringAlignment]::Center
     $format.LineAlignment = [System.Drawing.StringAlignment]::Center

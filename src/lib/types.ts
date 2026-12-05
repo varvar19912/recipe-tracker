@@ -1,3 +1,5 @@
+import type { RecipeCategory } from "@/lib/recipe-categories";
+
 export type IngredientInput = {
   productId?: string | null;
   name: string;
@@ -11,6 +13,9 @@ export type IngredientInput = {
 export type RecipeInput = {
   title: string;
   description?: string;
+  /** Личный комментарий к рецепту. */
+  comment?: string;
+  category?: RecipeCategory | null;
   videoUrl?: string;
   servings: number;
   cookTimeMin?: number | null;

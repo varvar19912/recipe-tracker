@@ -8,6 +8,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 
 import { MacroBar } from "@/components/macro";
 import { DiaryAddForm } from "@/components/diary-add-form";
+import { DiaryWeekStrip } from "@/components/diary-week-strip";
 import { DayNoteCard, MealNote } from "@/components/note-editor";
 import { DeleteDiaryEntryButton } from "@/components/recipe-actions";
 import { Button, Card, PageHeader } from "@/components/ui";
@@ -16,10 +17,18 @@ import {
   isValidISODate,
   relativeDayLabel,
   shiftISODate,
+  startOfWeek,
   toISODate,
   weekdayName,
 } from "@/lib/date";
-import { getDayNote, getProfile, listDiary, listProducts, listRecipes } from "@/lib/local/repo";
+import {
+  getDayNote,
+  getProfile,
+  listDiary,
+  listDiaryRange,
+  listProducts,
+  listRecipes,
+} from "@/lib/local/repo";
 import { subtractMacros, sumMacros } from "@/lib/macros";
 import type { MealType } from "@/lib/types";
 import { MEALS } from "@/lib/types";
@@ -39,16 +48,20 @@ function Diary() {
   const paramDate = searchParams.get("date") ?? undefined;
   const date = isValidISODate(paramDate) ? paramDate : today;
 
+  const weekStart = startOfWeek(date);
+  const weekEnd = shiftISODate(weekStart, 6);
+
   const data = useLiveQuery(async () => {
-    const [entries, recipes, products, profile, note] = await Promise.all([
+    const [entries, recipes, products, profile, note, weekEntries] = await Promise.all([
       listDiary(date),
       listRecipes(),
       listProducts(),
       getProfile(),
       getDayNote(date),
+      listDiaryRange(weekStart, weekEnd),
     ]);
-    return { entries, recipes, products, profile, note };
-  }, [date]);
+    return { entries, recipes, products, profile, note, weekEntries };
+  }, [date, weekStart, weekEnd]);
 
   if (!data) {
     return (
@@ -60,8 +73,12 @@ function Diary() {
     );
   }
 
-  const { entries, recipes, products, note } = data;
+  const { entries, recipes, products, note, weekEntries } = data;
   const goal = data.profile?.goal ?? { kcal: 2200, protein: 150, fat: 70, carbs: 250 };
+  const weekMarks: Record<string, number> = {};
+  for (const entry of weekEntries) {
+    weekMarks[entry.date] = (weekMarks[entry.date] ?? 0) + entry.kcal;
+  }
 
   const consumed = sumMacros(
     entries.map((entry) => ({
@@ -101,6 +118,8 @@ function Diary() {
         }
       />
 
+      <DiaryWeekStrip date={date} today={today} marks={weekMarks} />
+
       <Card className="p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -134,7 +153,7 @@ function Diary() {
       <DayNoteCard key={date} date={date} initial={note?.day ?? ""} />
 
       <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {MEALS.map((meal) => {
             const mealEntries = entries.filter((entry) => entry.meal === meal.value);
             const mealKcal = mealEntries.reduce((sum, entry) => sum + entry.kcal, 0);
@@ -184,7 +203,7 @@ function Diary() {
           })}
         </div>
 
-        <div className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+        <div className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
           <DiaryAddForm
             date={date}
             defaultMeal={defaultMeal()}

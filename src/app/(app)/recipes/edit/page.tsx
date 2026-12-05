@@ -49,6 +49,8 @@ function EditRecipe() {
     id: recipe.id,
     title: recipe.title,
     description: recipe.description ?? "",
+    comment: recipe.comment ?? "",
+    category: recipe.category ?? null,
     videoUrl: recipe.videoUrl ?? "",
     servings: recipe.servings,
     cookTimeMin: recipe.cookTimeMin,

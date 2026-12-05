@@ -1,5 +1,6 @@
 import { BASIC_PRODUCTS } from "@/lib/basic-products";
 import { macrosForGrams, scaleMacros, sumMacros, type Macros } from "@/lib/macros";
+import { isRecipeCategory } from "@/lib/recipe-categories";
 import { normalizeTagColor, tagColor } from "@/lib/tag-colors";
 import type { MealType, ProductInput, RecipeInput } from "@/lib/types";
 import { getDb, newId } from "./db";
@@ -177,6 +178,8 @@ function buildRecipeData(input: RecipeInput, tags: RecipeTag[]) {
   return {
     title: input.title.trim(),
     description: input.description?.trim() || null,
+    comment: input.comment?.trim().slice(0, 4000) || null,
+    category: isRecipeCategory(input.category) ? input.category : null,
     videoUrl: input.videoUrl?.trim() || null,
     servings: input.servings,
     cookTimeMin: input.cookTimeMin ?? null,
@@ -293,6 +296,7 @@ async function seedExampleRecipes(): Promise<void> {
       id: newId(),
       title: example.title,
       description: example.description,
+      category: example.category ?? null,
       videoUrl: null,
       servings: example.servings,
       cookTimeMin: example.cookTimeMin,
@@ -541,6 +545,12 @@ export async function deleteDiaryEntry(entryId: string): Promise<ActionResult> {
 export async function listDiary(date: string): Promise<DiaryEntry[]> {
   const entries = await getDb().diary.where("date").equals(date).toArray();
   return entries.sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** Записи за диапазон дат — для недельной полосы в дневнике. */
+export async function listDiaryRange(start: string, end: string): Promise<DiaryEntry[]> {
+  if (!isISODate(start) || !isISODate(end)) return [];
+  return getDb().diary.where("date").between(start, end, true, true).toArray();
 }
 
 /* -------------------------------- Заметки -------------------------------- */

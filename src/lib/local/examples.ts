@@ -1,3 +1,5 @@
+import type { RecipeCategory } from "@/lib/recipe-categories";
+
 type ExampleIngredient = { name: string; grams: number };
 
 export type ExampleRecipe = {
@@ -5,6 +7,7 @@ export type ExampleRecipe = {
   description: string;
   servings: number;
   cookTimeMin: number;
+  category?: RecipeCategory;
   tags: string[];
   ingredients: ExampleIngredient[];
 };
@@ -16,6 +19,7 @@ export const EXAMPLE_RECIPES: ExampleRecipe[] = [
     description: "Простой обед с высоким содержанием белка. Готовится за полчаса.",
     servings: 1,
     cookTimeMin: 25,
+    category: "neutral",
     tags: ["Высокий белок", "Обед"],
     ingredients: [
       { name: "Куриная грудка (варёная)", grams: 180 },
@@ -29,6 +33,7 @@ export const EXAMPLE_RECIPES: ExampleRecipe[] = [
     description: "Быстрый завтрак, который удобно добрать белком.",
     servings: 1,
     cookTimeMin: 10,
+    category: "sweet",
     tags: ["Завтрак", "Быстро"],
     ingredients: [
       { name: "Овсянка на воде", grams: 200 },
@@ -42,6 +47,7 @@ export const EXAMPLE_RECIPES: ExampleRecipe[] = [
     description: "Лёгкий белковый завтрак на скорую руку.",
     servings: 1,
     cookTimeMin: 12,
+    category: "salty",
     tags: ["Завтрак", "Высокий белок"],
     ingredients: [
       { name: "Яйцо куриное", grams: 150 },
@@ -55,6 +61,7 @@ export const EXAMPLE_RECIPES: ExampleRecipe[] = [
     description: "Сытный ужин с омега-3 и сложными углеводами.",
     servings: 1,
     cookTimeMin: 30,
+    category: "neutral",
     tags: ["Ужин", "Высокий белок"],
     ingredients: [
       { name: "Лосось", grams: 150 },

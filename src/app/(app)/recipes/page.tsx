@@ -8,12 +8,19 @@ import { BookOpen, Clock, Plus, Search, Video } from "lucide-react";
 import { ImportRecipeButton } from "@/components/recipe-actions";
 import { Badge, Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { listRecipes, listTags } from "@/lib/local/repo";
+import {
+  RECIPE_CATEGORIES,
+  categoryOrder,
+  recipeCategory,
+  type RecipeCategory,
+} from "@/lib/recipe-categories";
 import { formatNumber, plural, tagTextColor } from "@/lib/utils";
 
-type SortKey = "new" | "kcal-asc" | "kcal-desc" | "protein-desc" | "time-asc" | "title";
+type SortKey = "new" | "kcal-asc" | "kcal-desc" | "protein-desc" | "time-asc" | "title" | "category";
 
 const SORTS: { value: SortKey; label: string }[] = [
   { value: "new", label: "Сначала новые" },
+  { value: "category", label: "По категории" },
   { value: "kcal-asc", label: "Калории: по возрастанию" },
   { value: "kcal-desc", label: "Калории: по убыванию" },
   { value: "protein-desc", label: "Больше белка" },
@@ -25,6 +32,7 @@ export default function RecipesPage() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("new");
   const [tagId, setTagId] = useState("");
+  const [category, setCategory] = useState<RecipeCategory | "">("");
 
   const data = useLiveQuery(async () => {
     const [recipes, tags] = await Promise.all([listRecipes(), listTags()]);
@@ -38,10 +46,13 @@ export default function RecipesPage() {
     return data.recipes
       .filter((recipe) => {
         if (tagId && !recipe.tags.some((tag) => tag.id === tagId)) return false;
+        if (category && recipe.category !== category) return false;
         if (!needle) return true;
         return (
           recipe.title.toLowerCase().includes(needle) ||
           (recipe.description ?? "").toLowerCase().includes(needle) ||
+          (recipe.comment ?? "").toLowerCase().includes(needle) ||
+          (recipeCategory(recipe.category)?.label ?? "").toLowerCase().includes(needle) ||
           recipe.tags.some((tag) => tag.name.toLowerCase().includes(needle))
         );
       })
@@ -59,11 +70,16 @@ export default function RecipesPage() {
             return (a.cookTimeMin ?? 9999) - (b.cookTimeMin ?? 9999);
           case "title":
             return a.title.localeCompare(b.title, "ru");
+          case "category":
+            return (
+              categoryOrder(a.category) - categoryOrder(b.category) ||
+              a.title.localeCompare(b.title, "ru")
+            );
           default:
             return b.createdAt - a.createdAt;
         }
       });
-  }, [data, needle, sort, tagId]);
+  }, [data, needle, sort, tagId, category]);
 
   if (!data) {
     return (
@@ -80,7 +96,7 @@ export default function RecipesPage() {
   }
 
   const { recipes, tags } = data;
-  const activeFilters = Boolean(query || tagId || sort !== "new");
+  const activeFilters = Boolean(query || tagId || category || sort !== "new");
 
   return (
     <div className="space-y-6">
@@ -124,9 +140,21 @@ export default function RecipesPage() {
             ))}
           </select>
           <select
+            value={category}
+            onChange={(event) => setCategory(event.target.value as RecipeCategory | "")}
+            className="field sm:w-40"
+          >
+            <option value="">Все категории</option>
+            {RECIPE_CATEGORIES.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <select
             value={tagId}
             onChange={(event) => setTagId(event.target.value)}
-            className="field sm:w-44"
+            className="field sm:w-40"
           >
             <option value="">Все теги</option>
             {tags.map((tag) => (
@@ -142,6 +170,7 @@ export default function RecipesPage() {
                 setQuery("");
                 setSort("new");
                 setTagId("");
+                setCategory("");
               }}
               className="inline-flex h-10 items-center justify-center rounded-xl px-3 text-sm text-stone-500 hover:bg-stone-100"
             >
@@ -175,6 +204,7 @@ export default function RecipesPage() {
                   setQuery("");
                   setSort("new");
                   setTagId("");
+                  setCategory("");
                 }}
               >
                 Сбросить фильтры
@@ -192,6 +222,7 @@ export default function RecipesPage() {
               carbs: recipe.totalCarbs / recipe.servings,
             };
             const per100Kcal = recipe.totalGrams > 0 ? (recipe.totalKcal / recipe.totalGrams) * 100 : 0;
+            const categoryMeta = recipeCategory(recipe.category);
 
             return (
               <Link
@@ -239,8 +270,15 @@ export default function RecipesPage() {
                   <Badge tone="purple">У {formatNumber(perServing.carbs, 1)}</Badge>
                 </div>
 
-                {recipe.tags.length > 0 ? (
+                {categoryMeta || recipe.tags.length > 0 ? (
                   <div className="mt-3 flex flex-wrap gap-1.5">
+                    {categoryMeta ? (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${categoryMeta.className}`}
+                      >
+                        {categoryMeta.label}
+                      </span>
+                    ) : null}
                     {recipe.tags.map((tag) => (
                       <span
                         key={tag.id}

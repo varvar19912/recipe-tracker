@@ -1,4 +1,5 @@
 import type { Macros } from "@/lib/macros";
+import type { RecipeCategory } from "@/lib/recipe-categories";
 import type { MealType } from "@/lib/types";
 
 /** Профиль устройства: одно приложение = один человек. */
@@ -50,6 +51,9 @@ export type Recipe = {
   id: string;
   title: string;
   description: string | null;
+  /** Личный комментарий, виден при открытии рецепта. */
+  comment?: string | null;
+  category?: RecipeCategory | null;
   videoUrl: string | null;
   servings: number;
   cookTimeMin: number | null;

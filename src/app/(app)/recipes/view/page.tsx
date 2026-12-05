@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowLeft, Clock, Film, Pencil, Scale, Utensils } from "lucide-react";
+import { ArrowLeft, Clock, Film, MessageSquare, Pencil, Scale, Utensils } from "lucide-react";
 
 import { MacroBar } from "@/components/macro";
 import { DeleteRecipeButton, RecipeAddToDiary, RecipeShareButton } from "@/components/recipe-actions";
@@ -12,6 +12,7 @@ import { Badge, Button, Card, CardContent } from "@/components/ui";
 import { toISODate } from "@/lib/date";
 import { getRecipe } from "@/lib/local/repo";
 import { per100 } from "@/lib/macros";
+import { recipeCategory } from "@/lib/recipe-categories";
 import type { MealType } from "@/lib/types";
 import { formatNumber, plural, tagTextColor } from "@/lib/utils";
 import { parseVideoUrl } from "@/lib/video";
@@ -68,6 +69,7 @@ function RecipeView() {
   const per100g = per100(totals, recipe.totalGrams);
   const servingGrams = recipe.totalGrams / recipe.servings;
   const video = parseVideoUrl(recipe.videoUrl);
+  const category = recipeCategory(recipe.category);
 
   return (
     <div className="space-y-5">
@@ -88,6 +90,13 @@ function RecipeView() {
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-500">{recipe.description}</p>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            {category ? (
+              <span
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${category.className}`}
+              >
+                {category.label}
+              </span>
+            ) : null}
             {recipe.tags.map((tag) => (
               <span
                 key={tag.id}
@@ -123,6 +132,22 @@ function RecipeView() {
           </Link>
         </div>
       </div>
+
+      {recipe.comment ? (
+        <Card className="p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <MessageSquare className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-semibold text-stone-900">Мой комментарий</h2>
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-stone-600">
+                {recipe.comment}
+              </p>
+            </div>
+          </div>
+        </Card>
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-5">

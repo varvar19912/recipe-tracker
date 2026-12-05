@@ -23,6 +23,8 @@ const WEEKDAYS = [
   "суббота",
 ];
 
+const WEEKDAYS_SHORT = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
@@ -59,6 +61,16 @@ export function formatDateShort(iso: string) {
 
 export function weekdayName(iso: string) {
   return WEEKDAYS[fromISODate(iso).getDay()];
+}
+
+export function weekdayShort(iso: string) {
+  return WEEKDAYS_SHORT[fromISODate(iso).getDay()];
+}
+
+/** Понедельник недели, в которую входит дата. */
+export function startOfWeek(iso: string) {
+  const weekday = (fromISODate(iso).getDay() + 6) % 7;
+  return shiftISODate(iso, -weekday);
 }
 
 export function relativeDayLabel(iso: string) {

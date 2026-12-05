@@ -8,6 +8,7 @@ import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { ProductSearch, type PickedProduct } from "@/components/product-search";
 import { Badge, Button, Card, Field } from "@/components/ui";
 import { saveRecipe } from "@/lib/local/repo";
+import { RECIPE_CATEGORIES, type RecipeCategory } from "@/lib/recipe-categories";
 import type { RecipeInput } from "@/lib/types";
 import { formatNumber, num, tagTextColor } from "@/lib/utils";
 
@@ -26,6 +27,8 @@ export type RecipeFormInitial = {
   id: string;
   title: string;
   description: string;
+  comment?: string | null;
+  category?: RecipeCategory | null;
   videoUrl: string;
   servings: number;
   cookTimeMin: number | null;
@@ -65,6 +68,8 @@ export function RecipeForm({
 
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [comment, setComment] = useState(initial?.comment ?? "");
+  const [category, setCategory] = useState<RecipeCategory | "">(initial?.category ?? "");
   const [videoUrl, setVideoUrl] = useState(initial?.videoUrl ?? "");
   const [servings, setServings] = useState(initial?.servings ?? 2);
   const [cookTime, setCookTime] = useState(initial?.cookTimeMin ? String(initial.cookTimeMin) : "");
@@ -182,6 +187,8 @@ export function RecipeForm({
     const payload: RecipeInput = {
       title: title.trim(),
       description: description.trim() || undefined,
+      comment: comment.trim() || undefined,
+      category: category || null,
       videoUrl: videoUrl.trim() || undefined,
       servings,
       cookTimeMin: cookTime ? Number(cookTime) : null,
@@ -251,6 +258,22 @@ export function RecipeForm({
             />
           </Field>
 
+          <Field label="Категория вкуса" htmlFor="category" hint="Поможет фильтровать рецепты">
+            <select
+              id="category"
+              value={category}
+              onChange={(event) => setCategory(event.target.value as RecipeCategory | "")}
+              className="field"
+            >
+              <option value="">Без категории</option>
+              {RECIPE_CATEGORIES.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+
           <Field
             label="Ссылка на видео"
             htmlFor="videoUrl"
@@ -267,6 +290,22 @@ export function RecipeForm({
             />
           </Field>
         </div>
+      </Card>
+
+      <Card className="p-5">
+        <h2 className="text-base font-semibold text-stone-900">Мой комментарий</h2>
+        <p className="mt-0.5 text-xs text-stone-500">
+          Личная заметка: покажется при открытии рецепта. Видна только на этом устройстве.
+        </p>
+        <textarea
+          id="comment"
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+          rows={4}
+          maxLength={4000}
+          placeholder="Например: в следующий раз добавить меньше соли, Соне понравилось с соусом…"
+          className="field mt-3 resize-y"
+        />
       </Card>
 
       <Card className="p-5">
